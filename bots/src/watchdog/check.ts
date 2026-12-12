@@ -15,7 +15,7 @@
  *   pusher oracle-stale on-chain price of an asset older than 5 min (the program refuses it after max_oracle_age_sec)
  *   keeper settlement-at-risk / settlement-lost
  *                       a group unsettled 15 min after T / the oracle ring wrapped past T (SettlementPriceLost)
- *   rpc over-budget     the services' measured requests/day add up to more than the budget (150k)
+ *   rpc over-budget     the services' requests/day, averaged over the last hour, exceed the budget (150k)
  *   books protection-no-ask / hourly-no-ask
  *                       read on-chain: an active protection rung (> 15 min to T) or an hourly rung
  *                       (> 3 min to T) without a live ask for > 5 min
@@ -44,6 +44,8 @@ export interface NoAskState {
   books: string[];
 }
 
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
 export function evaluate(
   s: Record<string, SvcStatus>,
   now: number,
@@ -59,6 +61,8 @@ export function evaluate(
     mmLowSol?: number;
     /** Requests/day the services may make together (150k on the shared Helius account). */
     rpcBudgetPerDay?: number;
+    /** Requests/day over the last hour (rollingRpcPerDay); no budget verdict without it. */
+    rpcPerDay?: number;
   } = {},
 ): Condition[] {
   const out: Condition[] = [];
@@ -84,7 +88,6 @@ export function evaluate(
       });
     }
   }
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
   for (const [svc, st] of Object.entries(s)) {
     if (!st.alive) {
       const since = opts.downSince?.[svc] ?? now;
@@ -200,16 +203,42 @@ export function evaluate(
     }
   }
   const budget = opts.rpcBudgetPerDay ?? 150_000;
-  const total = Object.values(s).reduce((a, st) => a + (num(st.state.rpcPerDay) ?? 0), 0);
-  if (total > budget)
+  const total = opts.rpcPerDay;
+  if (total !== undefined && total > budget)
     out.push({
       key: "rpc over-budget",
       svc: "rpc",
       what: "over-budget",
       since: now,
-      detail: `${total} requests/day measured across services (budget ${budget})`,
+      detail: `${total} requests/day over the last hour across services (budget ${budget})`,
     });
   return out;
+}
+
+export type RpcHistory = Map<string, Array<{ at: number; perDay: number }>>;
+const RPC_HOUR_REPORTS = 6; // services report every 10 min
+
+/** Keep each service's reports (rpcAt, rpcPerDay) from the last hour. */
+export function recordRpc(hist: RpcHistory, s: Record<string, SvcStatus>, now: number): void {
+  for (const [svc, st] of Object.entries(s)) {
+    const at = num(st.state.rpcAt);
+    const perDay = num(st.state.rpcPerDay);
+    if (at === undefined || perDay === undefined) continue;
+    const h = hist.get(svc) ?? [];
+    if (h.at(-1)?.at !== at) h.push({ at, perDay });
+    while (h.length > RPC_HOUR_REPORTS || (h[0] && now - h[0].at > 3900)) h.shift();
+    hist.set(svc, h);
+  }
+}
+
+/**
+ * Requests/day over the last hour: the sum of each service's average over its last six 10-minute reports. A service
+ * without a full hour (just started: its first reports carry the start-up burst) is left out until it has one.
+ */
+export function rollingRpcPerDay(hist: RpcHistory): number | undefined {
+  const full = [...hist.values()].filter((h) => h.length >= RPC_HOUR_REPORTS);
+  if (!full.length) return undefined;
+  return Math.round(full.reduce((a, h) => a + h.reduce((x, r) => x + r.perDay, 0) / h.length, 0));
 }
 
 /** Incident bookkeeping: which conditions to announce now (ALERT once, RECOVERED once). */

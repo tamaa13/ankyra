@@ -12,8 +12,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "../lib/log.ts";
 import { svcStarted, svcState } from "../lib/svcState.ts";
-import { evaluate, STALE_SEC, transitions } from "./check.ts";
-import type { Condition, NoAskState, SvcStatus } from "./check.ts";
+import { evaluate, STALE_SEC, transitions, recordRpc, rollingRpcPerDay } from "./check.ts";
+import type { Condition, NoAskState, SvcStatus, RpcHistory } from "./check.ts";
 import { booksWithoutAsk, trackEmpty } from "./books.ts";
 import { PublicKey } from "@solana/web3.js";
 import type { Connection } from "@solana/web3.js";
@@ -32,6 +32,7 @@ const SERVICES = (process.env.WATCH_SERVICES ?? "pusher,keeper,mm,vol").split(",
 const EVERY_MS = Number(process.env.WATCHDOG_EVERY_MS ?? 30_000);
 const incidentsFile = join(dir, "watchdog.incidents.json");
 
+const rpcHistory: RpcHistory = new Map();
 const open = new Map<string, Condition>(
   existsSync(incidentsFile) ? (JSON.parse(readFileSync(incidentsFile, "utf8")) as Array<[string, Condition]>) : [],
 );
@@ -149,8 +150,11 @@ function tick(): void {
   const eb = Number(st.mm?.state.expiredBooks ?? 0);
   if (eb > 0) expiredSince ??= now;
   else expiredSince = undefined;
+  recordRpc(rpcHistory, st, now);
+  const rpcPerDay = rollingRpcPerDay(rpcHistory);
   const cur = evaluate(st, now, {
     rpcBudgetPerDay: Number(process.env.ANKYRA_RPC_BUDGET_PER_DAY ?? 150_000),
+    ...(rpcPerDay !== undefined ? { rpcPerDay } : {}),
     downSince,
     lowSol: Number(process.env.KEEPER_LOW_SOL ?? 0.3),
     ...(expiredSince !== undefined ? { expiredSince } : {}),
