@@ -1,0 +1,14 @@
+# Prettier formats web/ and bots/ (the "format" script in each). Left alone: the program, whose formatting is
+# rustfmt's and whose source positions are compiled into the deployed binary, and the film.
+program/
+film/
+
+# build output
+**/.next/
+web/.next-*/
+web/.shots/
+
+# generated, and compared byte for byte by tests
+web/next-env.d.ts
+web/content/docs/10-october-2025.md
+bots/src/chain/idl/program-types.ts

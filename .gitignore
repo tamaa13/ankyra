@@ -1,0 +1,27 @@
+node_modules/
+.next/
+target/
+.anchor/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# local agent files stay out of the repo
+CLAUDE.md
+AGENTS.md
+.claude/
+# keys never belong in the repo
+*keypair*.json
+*.keypair
+id.json
+
+# the pitch film's source clips (owned by their outlets; see film/CREDITS.md)
+film/clips/
+film/player/media/
+film/audio/stems/
+film/audio/track.wav
+film/audio/track_check.png
+# the film's rendered files (film/tools/render.py) and the render's scratch copy of the player
+film/out/
