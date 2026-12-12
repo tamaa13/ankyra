@@ -1,0 +1,1 @@
+Ankyra: perps that hold through the wick. SOL's five-minute candles on the evening of 10 October 2025 (Coinbase's prices) fall through the liquidation price without protection and stay above the one with protection.

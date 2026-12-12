@@ -1,0 +1,677 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Ankyra design tokens: colour, type scale, rules and motion.
+   Two grounds (paper, night) and no hue: ink, graphite, silver and paper only, with one
+   exception for the app alone: direction (--up, --down, further down). A section declares its ground
+   with data-ground; every component reads the semantic tokens below (--bg, --fg, --rule, …), never a raw colour, so
+   it works on either. Tailwind's default palette is switched off: only these colours exist.
+   Two themes: light and dark ([data-theme="dark"] on the document, or on any element). One choice for the whole
+   site, kept in the browser; until the visitor makes it, the landing and the docs are light and the app follows the
+   system (lib/theme.ts: the script in layout.tsx sets it on <html> before paint). In dark, paper grounds turn to
+   dusk, a dark a step lighter than night, and night grounds stay night, so a page keeps its rhythm of grounds.
+   ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* raw palette: neutrals only */
+  --paper: #f6f5f1;
+  --paper-raised: #eeece6;
+  --night: #121214;
+  --night-raised: #1b1b1e;
+  --ink: #17171a;
+  --ink-night: #f2f0ea;
+  --dusk: #1a1a1d;
+  --dusk-raised: #232327;
+  --ink-dusk: #ece9e1;
+
+  --gut: clamp(16px, 4.2vw, 64px);
+  --wrap: 1440px;
+  /* the site's frame (landing, docs): one container for every section, its margin from the screen's edge, and the
+     padding inside it */
+  --frame: 1344px;
+  --frame-edge: clamp(12px, 3.3vw, 48px);
+  --frame-pad: clamp(20px, 3.2vw, 46px);
+  --header-h: 64px;
+
+  color-scheme: light;
+}
+
+/* Direction, the app's only two colours: --up for a price that rose, a long, a profit; --down for a
+   price that fell, a short, a loss. Nothing else is coloured, and the landing, the film and the docs do not use them.
+   Colour is never the only sign: a plus or a minus, an arrow, or a hollow or filled candle says the same thing.
+   A muted green and red, chosen so text in them clears 4.5:1 on every ground here and on its own tenth-strength
+   tint (bg-up/10, bg-down/10), and so the pair stays apart for red-green colour blindness. The worst case of each,
+   which is on the raised ground (and, in brackets, on its own tint there):
+     light  #066e42 5.4:1 (4.7)    #b52b20 5.3:1 (4.6)
+     dark   #3eb98f 6.4:1 (5.4)    #f16a4c 5.2:1 (4.5) */
+[data-ground="paper"],
+:root {
+  --bg: var(--paper);
+  --bg-raised: var(--paper-raised);
+  --fg: var(--ink);
+  --fg-2: rgb(23 23 26 / 0.68);
+  /* (the quietest text still clears AA: 4.5:1 at body sizes) */
+  --fg-3: rgb(23 23 26 / 0.62);
+  --rule: rgb(23 23 26 / 0.14);
+  --rule-strong: rgb(23 23 26 / 0.36);
+  --selection: rgb(23 23 26 / 0.12);
+  --scrim: rgb(23 23 26 / 0.18);
+  /* a clickable row or card under the pointer, and pressed: one step of ink over the ground */
+  --hover: rgb(23 23 26 / 0.045);
+  --press: rgb(23 23 26 / 0.085);
+  --up: #066e42;
+  --down: #b52b20;
+}
+
+[data-ground="night"] {
+  --bg: var(--night);
+  --bg-raised: var(--night-raised);
+  --fg: var(--ink-night);
+  --fg-2: rgb(242 240 234 / 0.68);
+  --fg-3: rgb(242 240 234 / 0.54);
+  --rule: rgb(242 240 234 / 0.14);
+  --rule-strong: rgb(242 240 234 / 0.34);
+  --selection: rgb(242 240 234 / 0.2);
+  --scrim: rgb(0 0 0 / 0.5);
+  --hover: rgb(242 240 234 / 0.06);
+  --press: rgb(242 240 234 / 0.1);
+  --up: #3eb98f;
+  --down: #f16a4c;
+  color-scheme: dark;
+}
+
+/* dark theme: the page and its paper grounds become dusk (night grounds keep their own tokens, declared on them) */
+[data-theme="dark"],
+[data-theme="dark"] [data-ground="paper"] {
+  --bg: var(--dusk);
+  --bg-raised: var(--dusk-raised);
+  --fg: var(--ink-dusk);
+  --fg-2: rgb(236 233 225 / 0.7);
+  --fg-3: rgb(236 233 225 / 0.52);
+  --rule: rgb(236 233 225 / 0.14);
+  --rule-strong: rgb(236 233 225 / 0.34);
+  --selection: rgb(236 233 225 / 0.2);
+  --scrim: rgb(0 0 0 / 0.5);
+  --hover: rgb(236 233 225 / 0.06);
+  --press: rgb(236 233 225 / 0.1);
+  --up: #3eb98f;
+  --down: #f16a4c;
+  color-scheme: dark;
+}
+
+[data-ground] {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+/* Erode's stand-in while it loads from Fontshare: Georgia, scaled to Erode's measured width and vertical metrics
+   (weights 300–400, measured in the browser), so a headline barely moves when the real face swaps in */
+@font-face {
+  font-family: "Erode Fallback";
+  src: local("Georgia");
+  size-adjust: 88%;
+  ascent-override: 105.7%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  /* the three families, set here only: display (headlines), sans (text and UI), mono (labels, ids, hashes) */
+  --font-display: "Erode", "Erode Fallback", ui-serif, Georgia, serif;
+  /* the heavy grotesk used for oversized headlines and figures: Apfel Grotezk Fett, tight */
+  --font-heavy: var(--font-apfel), "Avenir Next", system-ui, sans-serif;
+  --font-sans: var(--font-apfel), "Avenir Next", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* type scale: display (the hero), head (a section), title (a step, a card), lede, body, small, label (mono) */
+  --text-display: clamp(3rem, 1.1rem + 7.6vw, 9rem);
+  --text-display--line-height: 0.94;
+  --text-display--letter-spacing: -0.025em;
+  --text-head: clamp(2.25rem, 1.15rem + 3.6vw, 5rem);
+  --text-head--line-height: 1;
+  --text-head--letter-spacing: -0.02em;
+  --text-title: clamp(1.375rem, 1.12rem + 0.85vw, 1.875rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.022em;
+  --text-lede: clamp(1.125rem, 1.02rem + 0.42vw, 1.4rem);
+  --text-lede--line-height: 1.42;
+  --text-lede--letter-spacing: -0.008em;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.35;
+  --text-label--letter-spacing: 0.07em;
+  --text-num: clamp(2.75rem, 1.6rem + 3.6vw, 5.25rem);
+  --text-num--line-height: 0.92;
+  --text-num--letter-spacing: -0.045em;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--bg-raised);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+/* dark: under the dark theme, wherever it is declared (the document, or an element of its own) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* wide screens that aren't portrait: the story's words take a left column, the film the right (else they stack) */
+@custom-variant wide {
+  @media (min-width: 1024px) and (min-aspect-ratio: 4/5) {
+    @slot;
+  }
+}
+/* everything else (phones, portrait tablets, narrow windows): the exact complement of `wide` */
+@custom-variant narrow {
+  @media not all and (min-width: 1024px) and (min-aspect-ratio: 4/5) {
+    @slot;
+  }
+}
+
+/* the page's measure: left-aligned, one max width, gutters that hold at phone width */
+@utility wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin-inline: auto;
+  padding-inline: var(--gut);
+}
+
+/* ── the site's frame ───────────────────────────────────────────────────────────────────────────────────────────────
+   band: a section of the page, with a hairline across the whole screen at its top.
+   frame: the one container, the same width in every band, with a hairline down each side.
+   cross: a small cross where the band's hairline meets the frame's sides (put on the frame). */
+@utility band {
+  position: relative;
+  border-top: 1px solid var(--rule);
+}
+@utility frame {
+  position: relative;
+  width: min(var(--frame), calc(100% - 2 * var(--frame-edge)));
+  margin-inline: auto;
+  border-inline: 1px solid var(--rule);
+}
+@utility cross {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    z-index: 2;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--fg-3), var(--fg-3)) center / 9px 1px no-repeat,
+      linear-gradient(var(--fg-3), var(--fg-3)) center / 1px 9px no-repeat;
+  }
+  &::before {
+    left: -5px;
+  }
+  &::after {
+    right: -5px;
+  }
+}
+/* dots: the faint grid of dots behind a small mock of the product */
+@utility dots {
+  background-image: radial-gradient(circle, var(--rule-strong) 0.75px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 10px 10px;
+}
+
+/* ── interaction: calm and functional (no glow, bounce or shadow). Under reduced motion every change is instant. ──
+   ulink: a link in text or a list: a hairline under it, and on hover an ink line grows over it from the left */
+@utility ulink {
+  text-decoration: none;
+  background-image: linear-gradient(var(--fg), var(--fg)), linear-gradient(var(--rule-strong), var(--rule-strong));
+  background-repeat: no-repeat;
+  background-position:
+    0 100%,
+    0 100%;
+  background-size:
+    0% 1px,
+    100% 1px;
+  padding-bottom: 0.12em;
+  transition:
+    background-size 180ms var(--ease-out),
+    color 150ms var(--ease-out);
+  &:hover,
+  &:focus-visible {
+    background-size:
+      100% 1px,
+      100% 1px;
+  }
+}
+/* nlink: navigation (header, footer, sidebars, crumbs): no line at rest, one grows on hover; the current page keeps it */
+@utility nlink {
+  background-image: linear-gradient(var(--fg), var(--fg));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 0.12em;
+  transition:
+    background-size 180ms var(--ease-out),
+    color 150ms var(--ease-out);
+  &:hover,
+  &:focus-visible,
+  &[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+}
+/* glink: the title of a clickable row or card: its line grows while the row (.group) is under the pointer */
+@utility glink {
+  background-image: linear-gradient(var(--fg), var(--fg));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 0.12em;
+  transition: background-size 180ms var(--ease-out);
+  :where(.group):hover &,
+  :where(.group):focus-visible & {
+    background-size: 100% 1px;
+  }
+}
+/* slink: the words of a <summary> (FAQ, folds): their line grows while the summary is under the pointer */
+@utility slink {
+  background-image: linear-gradient(var(--fg), var(--fg));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 0.08em;
+  transition: background-size 180ms var(--ease-out);
+  :where(summary):hover &,
+  :where(summary):focus-visible & {
+    background-size: 100% 1px;
+  }
+}
+/* nudge: an arrow that moves 3px the way it points while its link or button (.group) is under the pointer */
+@utility nudge {
+  transition: transform 180ms var(--ease-out);
+  :where(.group):hover &,
+  :where(.group):focus-visible & {
+    transform: translateX(3px);
+  }
+}
+@utility nudge-back {
+  transition: transform 180ms var(--ease-out);
+  :where(.group):hover &,
+  :where(.group):focus-visible & {
+    transform: translateX(-3px);
+  }
+}
+/* rowtint: a clickable row or card: a one-step tint under the pointer, darker while pressed. Drawn 16px past the row's
+   sides (a layer behind it), so the text never touches its edge and the row's hairlines don't move; a card with its own
+   padding and borders sets --tint-bleed: 0px to fill just itself */
+@utility rowtint {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--tint-bleed, 16px));
+    z-index: -1;
+    background: var(--hover);
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+    pointer-events: none;
+  }
+  &:hover::before,
+  &:focus-visible::before {
+    opacity: 1;
+  }
+  &:active::before {
+    opacity: 1;
+    background: var(--press);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "zero" 1;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: 24px;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  ::selection {
+    background: var(--selection);
+  }
+  /* (Tailwind's preflight gives buttons the arrow cursor: everything you can press shows the hand) */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="switch"],
+  summary,
+  label[for],
+  select,
+  input[type="submit"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    cursor: text;
+  }
+  /* no transitions or animations with reduced motion: every change is instant (view transitions keep their own
+     150 ms crossfade, they are not elements) */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+  /* one focus ring for the whole site: a 2px ink/paper outline offset off the element, never a glow */
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+    border-radius: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    font-weight: 500;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+  hr {
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── motion: one family of moves for the whole product, so the pages feel like the hero's world. Expo-out, never a
+   bounce, pulse or spin. Reduced motion makes every one of them instant (rules above). ───────────────────────────── */
+
+/* enter: a block arrives 14px from below while fading in (page and panel entries; exits overlap via view transitions) */
+@utility enter {
+  animation: ab-enter 620ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes ab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* draw: a hairline grows from the left edge */
+@utility draw {
+  transform-origin: 0 50%;
+  animation: ab-draw 900ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes ab-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* label: the mono voice for metadata, column heads and status words */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  text-transform: uppercase;
+}
+
+/* pages change with an overlap: the old one leaves upward while the new one is already rising (React <ViewTransition>
+   in the app layout names the classes). The header never moves. */
+::view-transition-group(*) {
+  animation-duration: 0s;
+}
+::view-transition-old(.page-out) {
+  animation: 240ms cubic-bezier(0.4, 0, 1, 1) both ab-leave;
+}
+::view-transition-new(.page-in) {
+  animation: 560ms var(--ease-out) 90ms both ab-arrive;
+}
+@keyframes ab-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes ab-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page-out),
+  ::view-transition-new(.page-in) {
+    animation: none;
+  }
+}
+
+/* the range input, drawn as a hairline with an ink bar for a thumb */
+input[type="range"].lev {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+input[type="range"].lev::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--track, transparent);
+}
+input[type="range"].lev::-moz-range-track {
+  height: 1px;
+  background: var(--track, transparent);
+}
+input[type="range"].lev::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 9px;
+  height: 22px;
+  margin-top: -11px;
+  background: var(--fg);
+  border: 0;
+  border-radius: 0;
+}
+input[type="range"].lev::-moz-range-thumb {
+  width: 9px;
+  height: 22px;
+  background: var(--fg);
+  border: 0;
+  border-radius: 0;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* ── the landing's story ────────────────────────────────────────────────────────────────────────────────────────────
+   One pinned screen (landing/HeroStory.tsx): a chart of candles on paper, a dive into it, then the film. The track
+   is tall and the stage inside it sticks; scrolling through the track drives the dive and scrubs the film.
+
+   Every load of the page (html[data-loader="run"], set before paint by the script in landing/Hero.tsx, which also
+   says when not: reduced motion, a page coming back up part-way down, a #hash): the canvas plays an opening (a
+   grid, one candle, five, close on that candle, out to a field of them, the field settling into the chart). The
+   words are held back meanwhile and the page does not scroll (html[data-lock]). When the candles settle HeroStory
+   sets data-loader="in" and the words come in out of a blur. No spinner. Otherwise nothing here applies.
+
+   Reduced motion: no track to scroll through and no film layer; the film's last frame follows as a still
+   (landing/FilmStill.tsx, the only thing rm-only shows). */
+.story-track {
+  height: 620svh;
+}
+@media (max-width: 767px) {
+  .story-track {
+    height: 560svh;
+  }
+}
+html[data-lock] {
+  overflow: hidden;
+}
+/* (one animation in both states: held at its start while the opening plays, let go when it ends. An animation, not
+   a plain rule, so that it also holds over the opacity HeroStory writes on the element. backwards, not both: once it
+   has played, the words' opacity is the page's again, to fade them as the dive starts.) */
+html[data-loader="run"] .ld-words {
+  animation: ab-unblur 900ms var(--ease-out) backwards paused;
+}
+html[data-loader="in"] .ld-words {
+  animation: ab-unblur 900ms var(--ease-out) backwards;
+}
+@keyframes ab-unblur {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.rm-only {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-track {
+    height: auto;
+  }
+  .rm-only {
+    display: block;
+  }
+}
+
+/* ── Simple or Pro (lib/mode.ts) ────────────────────────────────────────────────────────────────────────────────────
+   The Trade page is built on the server for Simple, with the Pro screen "on its way" beside it, not shown. In a
+   browser that chose Pro (data-mode on <html>, set before paint), the two change places until the page's script runs
+   and mounts the Pro screen itself: such a visitor never sees the Simple screen, and never a blank one. */
+[data-trade="simple"] > [data-screen="pro-wait"] {
+  display: none;
+}
+html[data-mode="pro"] [data-trade="simple"] > [data-screen="simple"] {
+  display: none;
+}
+html[data-mode="pro"] [data-trade="simple"] > [data-screen="pro-wait"] {
+  display: block;
+}
+
+/* ── waiting (components/ui/Loading.tsx) ────────────────────────────────────────────────────────────────────────────
+   What is coming is drawn in its place: small candles whose pins extend and whose bodies grow, one after another
+   (the landing's opening, in miniature), and bars where figures will be. No sentence, no spinner, no hue, no glow.
+   cl     one part of a candle (a pin or a body) inside an svg.cl-run: it grows from its middle, holds, fades, and
+          begins again; --cl-d staggers the parts so the candles come one after another. cl-slow: a whole plot of them.
+   skel   a bar: ink at a tenth, breathing slowly; a column of them is staggered by the caller, so it ripples.
+   With reduced motion nothing moves: the candles and the bars are simply there. */
+.cl-run {
+  --cl-t: 1350ms;
+}
+.cl-run.cl-slow {
+  --cl-t: 2900ms;
+}
+.cl-run .cl {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: ab-cl var(--cl-t) cubic-bezier(0.3, 0.7, 0.3, 1) var(--cl-d, 0ms) infinite both;
+}
+@keyframes ab-cl {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  26% {
+    transform: scaleY(1);
+  }
+  78% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+.skel {
+  display: inline-block;
+  vertical-align: baseline;
+  border-radius: 2px;
+  background-color: color-mix(in oklab, var(--fg) 11%, transparent);
+  animation: ab-skel 1500ms ease-in-out infinite;
+}
+@keyframes ab-skel {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-run .cl,
+  .skel {
+    animation: none;
+  }
+}

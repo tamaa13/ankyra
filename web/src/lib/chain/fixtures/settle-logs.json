@@ -1,0 +1,66 @@
+{
+ "note": "Two real devnet claims by one account and the settlement of each market (transaction logs as the RPC returns them). Fetched by web/.scratch/settle-fixture.ts.",
+ "owner": "AcM8yXPTQLVTpxyXNoW8H2yzNLYUC6PEygU5XjTdXdou",
+ "rows": [
+  {
+   "claim": {
+    "signature": "5uNYWSko9az5mXYw7hojkEZv6dzMivmnbRRvvGSccFhwnH8qxjEZo1ZEgGR5gyne1dvLwstNwY9r8Sf3MXrauZvs",
+    "blockTime": 1796266842,
+    "logs": [
+     "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+     "Program ComputeBudget111111111111111111111111111111 success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: Claim",
+     "Program data: 2cB7SGyW+CGHLRy0QpmJhZl+CABWSTN2FzF7fTjfxCVpr4XJtZ4O3gKXkwST5oHrVYOREW36nPHQv/zH2RmF52ZHUyko1/UmAAAAAAAAAAA=",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 1697 of 399850 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: Claim",
+     "Program data: 2cB7SGyW+CGHLRy0QpmJhZl+CABWSTN2FzF7fTjfxCVpr4XJtZ4O3i5Ts3WnrDd+qF2n2BuheNlgOZRALYInQtHy/5tPhOpegNVDAgAAAAA=",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 1782 of 398153 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: Claim",
+     "Program data: 2cB7SGyW+CGHLRy0QpmJhZl+CABWSTN2FzF7fTjfxCVpr4XJtZ4O3ryynrHl6e2fBEGtN0fEKxMNrmMUWODk3pGiinZrA/pgAAAAAAAAAAA=",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 1695 of 396371 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success"
+    ]
+   },
+   "user": "47qnDuTnKSERVPcjsd5LqvvhErnjN2g14WoBgW4gGs9X",
+   "market": "A6fwKh1MEJ6fwX6dQaaJtFpW43dx4Sc7HmUX77wAcPLq",
+   "settle": {
+    "signature": "x7eg35uKKnkbBpYMdZUfiHpMaqb7V7AW8wckrfK6CJQfmLYknAXuDLPE6TQEaWNBxsmfNKyzMth48Vkgew3hjUd",
+    "blockTime": 1796266814,
+    "logs": [
+     "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+     "Program ComputeBudget111111111111111111111111111111 success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: SettleOutcome",
+     "Program data: 6NIoEY58ke4IeZVKg9WdCnY7ip2XOXJ6UcaYGIM8N9kFMlrJ7vSjuzA1OgQAAAAANdsQawAAAAACADDbEGsAAAAA",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 4462 of 299850 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: SettleOutcome",
+     "Program data: 6NIoEY58ke4ytIGcEBNv84NYD84ZRrFlR9mXcHY15gSNZPY0/nhNQTA1OgQAAAAANdsQawAAAAACADDbEGsAAAAA",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 4462 of 295388 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: SettleOutcome",
+     "Program data: 6NIoEY58ke5Tl+ZwYpywsx5dlsG4iHzKzFgpb7af9mqTHNVhj3KQyDA1OgQAAAAANdsQawAAAAABADDbEGsAAAAA",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 4464 of 290926 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: SettleOutcome",
+     "Program data: 6NIoEY58ke6HLRy0QpmJhZl+CABWSTN2FzF7fTjfxCVpr4XJtZ4O3jA1OgQAAAAANdsQawAAAAACADDbEGsAAAAA",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 4462 of 286462 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+     "Program log: Instruction: SettleOutcome",
+     "Program data: 6NIoEY58ke7CxlehM1Uf7vVXHSqTBqA89z5fvf13WBkwVI3Cdi2oLzA1OgQAAAAANdsQawAAAAABADDbEGsAAAAA",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 4464 of 282000 compute units",
+     "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success"
+    ]
+   }
+  }
+ ]
+}

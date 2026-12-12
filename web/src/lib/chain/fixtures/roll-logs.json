@@ -1,0 +1,27 @@
+{
+ "note": "Program logs of two real devnet transactions sent by the keeper (program/README.md, program/docs/site/proofs.md), fetched 2 Dec 2026. Used to test the event parsing.",
+ "rolled": {
+  "signature": "5UhnNoFeZzF57LyYDfHGfm8FuCANUDBTgN1B1zMg9zX9GVzXUrtVDJKuxPQ43c1gcaegnyy19VjeYdwyYtmYSWiM",
+  "logs": [
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+   "Program log: Instruction: RollProtection",
+   "Program data: TuHHmlbb4KnyVTfYmIl1gd2GZtQvdfdzWpIyYS9Z71nyQpFxm6Uobxk0Q+H2qFsWbiqNPXJ2StNk4MbXhwsH+831dBj6jP9KPInEER0+hSb+X6AqXFLBLHO8q7PWjGNXVO0TE6G9R1I9AAAAAAAAAGQAAAAAAAAADgAAAAAAAAAKAAAAAAAAAAEAAAAAAAAAAA==",
+   "Program data: TuHHmlbb4Knbc+Dbo9tiiCvIxiKHKfUTo0u/Pn8jC4bGvrwaQpwP7303RV7x7yhqgUr/++upW2fyPqm8xP13iOez2ShggT6lPInEER0+hSb+X6AqXFLBLHO8q7PWjGNXVO0TE6G9R1I4AAAAAAAAAMgAAAAAAAAALgAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAA==",
+   "Program data: TIv1qrUd9Hs8icQRHT6FJv5foCpcUsEsc7yrs9aMY1dU7RMTob1HUvJVN9iYiXWB3YZm1C9193NakjJhL1nvWfJCkXGbpShv23Pg26PbYogryMYihyn1E6NLvz5/IwuGxr68GkKcD+8KAAAAAAAAAAoAAAAAAAAAANQwAAAAAAA=",
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 11462 of 200000 compute units",
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success"
+  ]
+ },
+ "skipped": {
+  "signature": "h58kG73xLQVdSGvahXtX3Vh1gz1tWRPwG4V3uUXtB1MhyrjAJTjzcfkyX8QWykWF5FPmVuzFheQX9idXfX3YUcW",
+  "logs": [
+   "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+   "Program ComputeBudget111111111111111111111111111111 success",
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK invoke [1]",
+   "Program log: Instruction: RollProtection",
+   "Program data: wHLxeDlLjo88icQRHT6FJv5foCpcUsEsc7yrs9aMY1dU7RMTob1HUttz4Nuj22KIK8jGIocp9ROjS78+fyMLhsa+vBpCnA/vjiXuXB4pG50doAa+1hVLZ840pI5tlOXJkcbWK/7yg9sBIBRdAAAAAABAS0wAAAAAAA==",
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK consumed 9590 of 599850 compute units",
+   "Program VfmiYzf4agsZeQeSLtCNpjyubV7Qbe6fxaiiMkdLxRK success"
+  ]
+ }
+}

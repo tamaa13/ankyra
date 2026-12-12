@@ -1,0 +1,6 @@
+.shots/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.scratch/
+.next-*/
+__pycache__/

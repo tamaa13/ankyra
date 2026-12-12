@@ -1,0 +1,44 @@
+{
+  "name": "ankyra-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3200",
+    "build": "next build",
+    "start": "next start -p 3200",
+    "lint": "eslint",
+    "format": "prettier --write --ignore-path ../.prettierignore --ignore-path .gitignore \"**/*.{ts,tsx,mts,mjs,css,md}\"",
+    "format:check": "prettier --check --ignore-path ../.prettierignore --ignore-path .gitignore \"**/*.{ts,tsx,mts,mjs,css,md}\"",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test 'src/lib/**/*.test.ts' 'src/components/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@privy-io/react-auth": "^3.52.2",
+    "@solana-program/memo": "^0.16.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^6.0.0",
+    "marked": "^18.4.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19",
+    "eslint": "9",
+    "eslint-config-next": "16.4.6",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "5.9"
+  }
+}

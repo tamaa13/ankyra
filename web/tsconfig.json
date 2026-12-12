@@ -1,0 +1,59 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@ankyra/shared": [
+        "../bots/shared/src/index.ts"
+      ],
+      "@ankyra/bots/keeper/plan": [
+        "../bots/src/keeper/plan.ts"
+      ],
+      "@ankyra/bots/mm/quotes": [
+        "../bots/src/mm/quotes.ts"
+      ],
+      "@ankyra/program/idl.json": [
+        "../program/client/src/idl/ankyra.json"
+      ],
+      "@ankyra/program/idl": [
+        "../program/client/src/idl/ankyra.ts"
+      ]
+    },
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-devnet/types/**/*.ts",
+    ".next-devnet/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
