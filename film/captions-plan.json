@@ -1,0 +1,208 @@
+{
+ "clip-shin": {
+  "y": 230,
+  "hold_from": null,
+  "held_from_frame": null,
+  "held_from_s": null,
+  "step": 0.86,
+  "light": 0.406,
+  "phrases": [
+   {
+    "i": 0,
+    "text": "this Black Friday crash",
+    "box": [
+     581.4,
+     179.0,
+     757.2,
+     102
+    ],
+    "p90_srgb": 182.0,
+    "alpha": 0.56
+   },
+   {
+    "i": 1,
+    "text": "in which we saw",
+    "box": [
+     694.3,
+     179.0,
+     531.4,
+     102
+    ],
+    "p90_srgb": 183.0,
+    "alpha": 0.563
+   },
+   {
+    "i": 2,
+    "text": "$19 billion",
+    "box": [
+     794.4,
+     179.0,
+     331.1,
+     102
+    ],
+    "p90_srgb": 187.0,
+    "alpha": 0.572
+   },
+   {
+    "i": 3,
+    "text": "in liquidation occur",
+    "box": [
+     632.7,
+     179.0,
+     654.5,
+     102
+    ],
+    "p90_srgb": 184.0,
+    "alpha": 0.565
+   }
+  ]
+ },
+ "clip-qureshi": {
+  "y": 540,
+  "hold_from": null,
+  "held_from_frame": null,
+  "held_from_s": null,
+  "step": 0.86,
+  "light": 0.397,
+  "phrases": [
+   {
+    "i": 0,
+    "text": "Over 1.6 million",
+    "box": [
+     708.0,
+     489.0,
+     504.0,
+     102
+    ],
+    "p90_srgb": 189.0,
+    "alpha": 0.577
+   },
+   {
+    "i": 1,
+    "text": "crypto traders",
+    "box": [
+     717.5,
+     489.0,
+     485.0,
+     102
+    ],
+    "p90_srgb": 188.0,
+    "alpha": 0.574
+   },
+   {
+    "i": 2,
+    "text": "were liquidated over that time",
+    "box": [
+     454.1,
+     489.0,
+     1011.7,
+     102
+    ],
+    "p90_srgb": 192.0,
+    "alpha": 0.583
+   }
+  ]
+ },
+ "clip-turner": {
+  "y": 170,
+  "hold_from": 71,
+  "held_from_frame": 71,
+  "held_from_s": 2.84,
+  "step": 1.0,
+  "light": 0.16,
+  "phrases": [
+   {
+    "i": 0,
+    "text": "This was the largest",
+    "box": [
+     627.7,
+     119.0,
+     664.6,
+     102
+    ],
+    "p90_srgb": 219.0,
+    "alpha": 0.635
+   },
+   {
+    "i": 1,
+    "text": "liquidation event",
+    "box": [
+     676.8,
+     119.0,
+     566.3,
+     102
+    ],
+    "p90_srgb": 164.0,
+    "alpha": 0.512
+   },
+   {
+    "i": 2,
+    "text": "in crypto history",
+    "box": [
+     685.2,
+     119.0,
+     549.5,
+     102
+    ],
+    "p90_srgb": 164.0,
+    "alpha": 0.512
+   }
+  ]
+ },
+ "clip-bambra": {
+  "y": 540,
+  "hold_from": null,
+  "held_from_frame": null,
+  "held_from_s": null,
+  "step": 1.0,
+  "light": 0.241,
+  "phrases": [
+   {
+    "i": 0,
+    "text": "It was a mechanical failure.",
+    "box": [
+     512.1,
+     489.0,
+     895.8,
+     102
+    ],
+    "p90_srgb": 181.0,
+    "alpha": 0.558
+   }
+  ]
+ },
+ "clip-bloomberg": {
+  "y": 220,
+  "hold_from": null,
+  "held_from_frame": null,
+  "held_from_s": null,
+  "step": 1.0,
+  "light": 0.023,
+  "phrases": [
+   {
+    "i": 0,
+    "text": "Bitcoin is bouncing back,",
+    "box": [
+     529.9,
+     169.0,
+     860.2,
+     102
+    ],
+    "p90_srgb": 48.0,
+    "alpha": 0.35
+   },
+   {
+    "i": 1,
+    "text": "extending its recovery",
+    "box": [
+     578.2,
+     169.0,
+     763.6,
+     102
+    ],
+    "p90_srgb": 92.0,
+    "alpha": 0.35
+   }
+  ]
+ }
+}

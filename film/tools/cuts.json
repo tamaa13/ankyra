@@ -1,0 +1,32 @@
+{
+ "clip-shin": {
+  "from": 74.72,
+  "to": 79.78,
+  "dur": 5.06,
+  "src": "film/clips/unchained1.m4a"
+ },
+ "clip-qureshi": {
+  "from": 131.39,
+  "to": 134.94,
+  "dur": 3.55,
+  "src": "film/clips/unchained2.m4a"
+ },
+ "clip-turner": {
+  "from": 16.23,
+  "to": 20.47,
+  "dur": 4.24,
+  "src": "film/clips/coinbureau.m4a"
+ },
+ "clip-bambra": {
+  "from": 116.09,
+  "to": 117.74,
+  "dur": 1.65,
+  "src": "film/clips/src/coindesk.mp4"
+ },
+ "clip-bloomberg": {
+  "from": 25.93,
+  "to": 28.55,
+  "dur": 2.62,
+  "src": "film/clips/bloomberg21.m4a"
+ }
+}

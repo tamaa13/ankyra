@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0e">
+<title>Ankyra: the film (review cut)</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=erode@400,500&display=swap">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="player">
+  <div id="frame"><div id="stage" aria-label="The film"></div></div>
+  <div id="controls">
+    <button id="play" type="button" aria-label="Play">Play</button>
+    <span id="time">0:00 / 1:50</span>
+    <div id="bar"><input id="scrub" type="range" min="0" max="110" step="0.01" value="0" aria-label="Position in the film"><div id="marks"></div></div>
+    <button id="full" type="button" aria-label="Full screen">Full screen</button>
+  </div>
+  <div id="start">
+    <p class="start-title">Ankyra</p>
+    <p class="start-sub">The film, review cut · 1:50</p>
+    <button id="go" type="button">Play with sound</button>
+    <p class="start-hint">Turn your phone sideways for the full picture.</p>
+  </div>
+</div>
+<audio id="track" src="media/track.m4a" preload="auto" playsinline></audio>
+<script src="film.js"></script>
+</body>
+</html>
