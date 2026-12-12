@@ -1,0 +1,206 @@
+/**
+ * Watchdog service, supervised like the others (scripts/svc.sh). Every 30 s it
+ * reads bots/logs/<svc>.state.json for keeper, mm, vol and health and checks the rules in
+ * check.ts. Each incident is announced once: `HH:MM ALERT <svc> <what> <since>` appended to the
+ * alert inbox (ALERT_INBOX) and a macOS notification (osascript, if
+ * present); `RECOVERED` when it clears. Open incidents survive a watchdog restart
+ * (bots/logs/watchdog.incidents.json), so a restart neither repeats nor loses them.
+ */
+import { execFile } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { logger } from "../lib/log.ts";
+import { svcStarted, svcState } from "../lib/svcState.ts";
+import { evaluate, STALE_SEC, transitions } from "./check.ts";
+import type { Condition, NoAskState, SvcStatus } from "./check.ts";
+import { booksWithoutAsk, trackEmpty } from "./books.ts";
+import { PublicKey } from "@solana/web3.js";
+import type { Connection } from "@solana/web3.js";
+import type { Asset } from "@ankyra/shared";
+import { anchorEngine } from "../chain/anchor.ts";
+import { connectGuarded, keyPath, loadKeypair } from "../lib/cluster.ts";
+import { readOracle } from "../lib/oracle.ts";
+
+const log = logger("watchdog");
+svcStarted();
+const dir = process.env.SVC_STATE_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..", "logs");
+// ALERT_INBOX (PM_INBOX is still read as an older name for it)
+const ALERT_INBOX =
+  process.env.ALERT_INBOX ?? process.env.PM_INBOX ?? fileURLToPath(new URL("../../logs/alerts.lines", import.meta.url));
+const SERVICES = (process.env.WATCH_SERVICES ?? "pusher,keeper,mm,vol").split(",");
+const EVERY_MS = Number(process.env.WATCHDOG_EVERY_MS ?? 30_000);
+const incidentsFile = join(dir, "watchdog.incidents.json");
+
+const open = new Map<string, Condition>(
+  existsSync(incidentsFile) ? (JSON.parse(readFileSync(incidentsFile, "utf8")) as Array<[string, Condition]>) : [],
+);
+const downSince: Record<string, number> = {};
+let expiredSince: number | undefined;
+
+// On-chain book liveness (read-only; books.ts). Every BOOKS_EVERY_MS: markets, live asks, spot.
+const BOOKS_EVERY_MS = Number(process.env.WATCHDOG_BOOKS_EVERY_MS ?? 60_000);
+const noAsk: { protection?: NoAskState; hourly?: NoAskState } = {};
+const emptySince: { protection: Map<string, number>; hourly: Map<string, number> } = {
+  protection: new Map(),
+  hourly: new Map(),
+};
+let lastBooks = 0;
+let mmLastTxOnChain: number | undefined;
+let mmPubkey: PublicKey | null = null;
+// Host sleep: the watchdog's own loop stalls while the machine sleeps (dark wakes run it for a few
+// seconds). Open 'host asleep' at the first tick after a gap > 3 min; close it after 2 normal ticks.
+let lastLoopAt = 0;
+let hostAsleepSince: number | undefined;
+let normalTicks = 0;
+let engine: ReturnType<typeof anchorEngine> | null = null;
+let readConn: Connection | null = null;
+async function checkBooks(): Promise<void> {
+  if (process.env.WATCHDOG_BOOKS === "0" || Date.now() - lastBooks < BOOKS_EVERY_MS) return;
+  lastBooks = Date.now();
+  if (!engine || !readConn) {
+    const { conn, cluster } = await connectGuarded();
+    readConn = conn;
+    engine = anchorEngine({ conn, cluster, keeper: loadKeypair(keyPath("keeper")) }); // reads only
+  }
+  const e = engine;
+  const conn = readConn;
+  const now = Math.floor(Date.now() / 1000);
+  const markets = (await e.listMarkets()).filter((m) => m.kind === "outcome" && !m.settled && m.expiry > now);
+  await e.prefetch?.(markets.map((m) => m.id));
+  const spot: Partial<Record<Asset, number>> = {};
+  for (const a of ["SOL", "BTC"] as const)
+    spot[a] = (await readOracle(conn, a, new PublicKey(await e.oracleAccount(a)))).price;
+  const live = new Map<string, number>();
+  for (const m of markets) live.set(m.id, (await e.getBook(m.id)).asks.length); // getBook skips expired orders
+  // On-chain MM liveness: block time of the MM key's latest transaction.
+  try {
+    mmPubkey ??= loadKeypair(keyPath("mm")).publicKey;
+    const sig = await conn.getSignaturesForAddress(mmPubkey, { limit: 1 }, "confirmed");
+    if (sig[0]?.blockTime) mmLastTxOnChain = sig[0].blockTime;
+  } catch {
+    /* fall back to the MM's state file */
+  }
+  const sigma: Partial<Record<Asset, number>> = {};
+  for (const a of ["SOL", "BTC"] as const) sigma[a] = await e.getSigma(a).catch(() => undefined);
+  const r = booksWithoutAsk(markets, live, spot, now, sigma);
+  for (const what of ["protection", "hourly"] as const) {
+    const t = trackEmpty(emptySince[what], r[what], now, STALE_SEC);
+    emptySince[what] = t.since;
+    if (t.persistent.length) noAsk[what] = { since: t.earliest!, books: t.persistent };
+    else delete noAsk[what];
+  }
+  svcState({
+    booksCheckedAt: now,
+    protectionNoAsk: r.protection.length,
+    hourlyNoAsk: r.hourly.length,
+    noAskPossible: r.noAskPossible ?? 0,
+  });
+}
+
+function alive(pid: unknown): boolean {
+  if (typeof pid !== "number") return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const hhmm = (t: number) =>
+  new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 16) + "Z";
+
+function announce(kind: "ALERT" | "RECOVERED", c: Condition, now: number): void {
+  const line =
+    kind === "ALERT"
+      ? `${hhmm(now)} longtail ALERT ${c.svc} ${c.what} ${iso(c.since)}${c.detail ? ` (${c.detail})` : ""}`
+      : `${hhmm(now)} longtail RECOVERED ${c.svc} ${c.what} (was since ${iso(c.since)})`;
+  (kind === "ALERT" ? log.error : log.info)(kind === "ALERT" ? "alert" : "recovered", {
+    svc: c.svc,
+    what: c.what,
+    since: c.since,
+    detail: c.detail,
+  });
+  if (existsSync(dirname(ALERT_INBOX))) appendFileSync(ALERT_INBOX, `${line}\n`);
+  if (process.env.WATCHDOG_NOTIFY !== "0" && existsSync("/usr/bin/osascript")) {
+    const msg = line.replace(/["\\]/g, "");
+    execFile("/usr/bin/osascript", ["-e", `display notification "${msg}" with title "Long Tail bots"`], () => {});
+  }
+}
+
+function tick(): void {
+  const now = Math.floor(Date.now() / 1000);
+  const st: Record<string, SvcStatus> = {};
+  for (const svc of SERVICES) {
+    const f = join(dir, `${svc}.state.json`);
+    let state: Record<string, number | string | undefined> = {};
+    try {
+      state = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
+    } catch {
+      /* being rewritten */
+    }
+    const up = alive(state.pid);
+    if (up) delete downSince[svc];
+    else downSince[svc] ??= now;
+    st[svc] = { alive: up, state };
+  }
+  const eb = Number(st.mm?.state.expiredBooks ?? 0);
+  if (eb > 0) expiredSince ??= now;
+  else expiredSince = undefined;
+  const cur = evaluate(st, now, {
+    rpcBudgetPerDay: Number(process.env.ANKYRA_RPC_BUDGET_PER_DAY ?? 150_000),
+    downSince,
+    lowSol: Number(process.env.KEEPER_LOW_SOL ?? 0.3),
+    ...(expiredSince !== undefined ? { expiredSince } : {}),
+    noAsk,
+    ...(mmLastTxOnChain !== undefined ? { mmLastTxOnChain } : {}),
+    ...(hostAsleepSince !== undefined ? { hostAsleepSince } : {}),
+  });
+  const { alerts, recovered } = transitions(open, cur);
+  for (const c of alerts) announce("ALERT", c, now);
+  for (const c of recovered) announce("RECOVERED", c, now);
+  if (alerts.length || recovered.length) writeFileSync(incidentsFile, JSON.stringify([...open.entries()]));
+  svcState({ lastCheckAt: now, openIncidents: open.size });
+}
+
+let stop = false;
+process.on("SIGINT", () => (stop = true));
+process.on("SIGTERM", () => (stop = true));
+log.info("watchdog up", {
+  services: SERVICES,
+  everySec: EVERY_MS / 1000,
+  inbox: existsSync(dirname(ALERT_INBOX)) ? "yes" : "missing (log only)",
+  openIncidents: open.size,
+});
+while (!stop) {
+  try {
+    const t = Math.floor(Date.now() / 1000);
+    if (lastLoopAt && t - lastLoopAt > 180) {
+      hostAsleepSince ??= lastLoopAt;
+      normalTicks = 0;
+      log.warn("host was asleep (loop stalled)", {
+        from: new Date(lastLoopAt * 1000).toISOString(),
+        gapSec: t - lastLoopAt,
+      });
+    } else if (hostAsleepSince !== undefined && ++normalTicks >= 2) {
+      log.info("host awake again", {
+        asleepSince: new Date(hostAsleepSince * 1000).toISOString(),
+        minutes: Math.round((t - hostAsleepSince) / 60),
+      });
+      hostAsleepSince = undefined;
+    }
+    lastLoopAt = t;
+    await checkBooks().catch((e) =>
+      log.warn("book liveness read failed (will retry)", {
+        err: e instanceof Error ? e.message.slice(0, 160) : String(e),
+      }),
+    );
+    tick();
+  } catch (e) {
+    log.error("watchdog tick failed", { err: e instanceof Error ? e.message : String(e) });
+  }
+  await new Promise((r) => setTimeout(r, EVERY_MS));
+}
+log.info("watchdog stopped");

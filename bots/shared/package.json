@@ -1,0 +1,11 @@
+{
+  "name": "@ankyra/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript math shared by the bots and the web app: outcome fair value, margin credit, realized vol, strike ladders.",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

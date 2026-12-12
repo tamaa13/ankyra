@@ -1,0 +1,9 @@
+# keypairs live in ~/.config/ankyra/bots (outside the repo); this is a belt-and-braces ignore
+.keys/
+*keypair*.json
+
+# service logs and state (scripts/svc.sh)
+logs/
+
+# VPS logs mirrored by scripts/inbox-relay.sh
+logs-vps/

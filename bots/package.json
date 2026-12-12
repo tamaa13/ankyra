@@ -1,0 +1,34 @@
+{
+  "name": "@ankyra/bots",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "format": "prettier --write --ignore-path ../.prettierignore --ignore-path .gitignore \"**/*.{ts,tsx,mts,mjs,css,md}\"",
+    "format:check": "prettier --check --ignore-path ../.prettierignore --ignore-path .gitignore \"**/*.{ts,tsx,mts,mjs,css,md}\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test --test-timeout=60000 'shared/test/**/*.test.ts' 'test/**/*.test.ts'",
+    "keeper": "node --env-file-if-exists=.env src/keeper/main.ts",
+    "mm": "node --env-file-if-exists=.env src/mm/main.ts",
+    "vol": "node --env-file-if-exists=.env src/vol/main.ts",
+    "pusher": "node --env-file-if-exists=.env src/pusher/main.ts",
+    "vectors": "node scripts/gen-vectors.ts",
+    "setup:keys": "node --env-file-if-exists=.env scripts/setup-keys.ts",
+    "smoke:devnet": "node --env-file-if-exists=.env scripts/smoke-devnet.ts",
+    "fixture:oct10": "node --env-file-if-exists=.env scripts/fetch-replay-fixture.ts"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@ankyra/shared": "workspace:*",
+    "@solana/web3.js": "^1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "prettier": "3.10.2",
+    "typescript": "^7"
+  }
+}
