@@ -1,0 +1,53 @@
+[package]
+name = "ankyra"
+version = "0.1.0"
+description = "Ankyra: perps with protection in one margin account (CoinGecko push oracle prototype)"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "ankyra"
+
+[features]
+default = ["devnet"]
+# devnet-only instructions (mock USDC faucet). Off for any non-devnet build.
+devnet = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+# The matching engine takes its accounts, clock and oracle explicitly, so long argument lists are expected.
+# collapsible_if and manual_div_ceil are left as they are so this source builds byte-identical to the
+# deployed program (the rewrite would move error line numbers or change the panic on a zero divisor).
+[lints.clippy]
+too_many_arguments = "allow"
+collapsible_if = "allow"
+manual_div_ceil = "allow"
+
+[dependencies]
+anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
+anchor-spl = "1.2.2"
+bytemuck = { version = "1.17", features = ["derive", "min_const_generics"] }
+
+[dev-dependencies]
+# Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.
+litesvm = "0.15.0"
+solana-message = "4"
+solana-transaction = "4"
+solana-signer = "3"
+solana-keypair = "3"
+libm = "0.2"
+solana-compute-budget-interface = "3"
+serde_json = "1.0.154"
+base64 = "0.22"
+solana-account = "4.3"
+solana-clock = "3.1"
+
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

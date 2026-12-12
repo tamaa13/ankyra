@@ -1,0 +1,132 @@
+{
+  "program": "3HD663MANUAjLhyyrQ2katAk8sb6aVuPVP9amYKq5XAF",
+  "cluster": "devnet",
+  "steps": [
+    {
+      "step": "deploy",
+      "sig": "34epdZ7i9r7ax89Rx59YDfd1UxNg3UgupoGNPAgdiADCCikSAxeTaDREhNYX7CaMWmPzLVG9Df8Ta8hWCoq6fEud",
+      "explorer": "https://explorer.solana.com/tx/34epdZ7i9r7ax89Rx59YDfd1UxNg3UgupoGNPAgdiADCCikSAxeTaDREhNYX7CaMWmPzLVG9Df8Ta8hWCoq6fEud?cluster=devnet",
+      "at": "2026-12-11T15:04:00Z",
+      "binary": "ankyra.so 588,432 bytes, SBPF v3 (cargo build-sbf --arch v3)",
+      "maxLen": 1176864,
+      "upgradeAuthority": "7dGrYdChoUZQPcpUTpqrT6FUwijAknwPd3CztVY2aFp3"
+    },
+    {
+      "step": "init_config",
+      "sig": "4dUho3us9fqCuA49v6f3Jcafp2udPFySwLE63A7fKvTFcZtyH1GRnvok5Ks3DkRbEk8VPCFoEL24irHCbGiKWNmE",
+      "explorer": "https://explorer.solana.com/tx/4dUho3us9fqCuA49v6f3Jcafp2udPFySwLE63A7fKvTFcZtyH1GRnvok5Ks3DkRbEk8VPCFoEL24irHCbGiKWNmE?cluster=devnet",
+      "at": "2026-12-11T15:05:45.763Z",
+      "config": "v5ZMhnRjJ69RPbEDeDpqBADTvGnNTHvLUV5VFoR8dde"
+    },
+    {
+      "step": "set_oracle_params",
+      "sig": "5k4DPXqsV1ssvWXZ1KC8GLWAq9z3LWVeXFQRZFwaBQx9UaYR9igjLnHwmFwTPNZK46PWFj7RNMfW5Jg3DkaHbugv",
+      "explorer": "https://explorer.solana.com/tx/5k4DPXqsV1ssvWXZ1KC8GLWAq9z3LWVeXFQRZFwaBQx9UaYR9igjLnHwmFwTPNZK46PWFj7RNMfW5Jg3DkaHbugv?cluster=devnet",
+      "at": "2026-12-11T15:05:47.372Z",
+      "authority": "F3BgZSxw6K48oRqy3oKEby4yitLESHFA1zVLMCBh5GzZ",
+      "maxJumpBps": 1000,
+      "maxFutureSkewSec": 5
+    },
+    {
+      "step": "init_oracle_0",
+      "sig": "uJw75bXr36ENDFV7oAqKWxpc8giHBDUqabuLqENRFS9Thc4an4hsfUWyXfvhtfLXms7Qf8tDH2gqhd6tgBnAJ9S",
+      "explorer": "https://explorer.solana.com/tx/uJw75bXr36ENDFV7oAqKWxpc8giHBDUqabuLqENRFS9Thc4an4hsfUWyXfvhtfLXms7Qf8tDH2gqhd6tgBnAJ9S?cluster=devnet",
+      "at": "2026-12-11T15:05:48.941Z",
+      "oracle": "2ZtSwS3ZWkp5t1EfqjZqzF5m4qcKcvkuaUJygRnj9mVV",
+      "priceE6": 56170000,
+      "publishTime": 1797001526
+    },
+    {
+      "step": "init_oracle_1",
+      "sig": "4oA6pyUAR6KPUM8NzYsVwAE9FB65GUk9DxHMmrTohr8fP3d7UDjs3FhUNDnxGgGnS4dZg94qc3xJg54bVR6rWP3",
+      "explorer": "https://explorer.solana.com/tx/4oA6pyUAR6KPUM8NzYsVwAE9FB65GUk9DxHMmrTohr8fP3d7UDjs3FhUNDnxGgGnS4dZg94qc3xJg54bVR6rWP3?cluster=devnet",
+      "at": "2026-12-11T15:05:50.570Z",
+      "oracle": "H9ywJNPj2MgH6wbpeQiQ8zx1R3KcVNnTKLC4eq6AfXik",
+      "priceE6": 45866000000,
+      "publishTime": 1797001535
+    },
+    {
+      "step": "set_asset_0",
+      "sig": "3BPrsegdazhuc57Pw9jDu66Zd3MLEWxSLhz1YSfWUNvgiQajYAPtDvxxTJDHE5P99AEW61xgir8io9P3M1K2yTdd",
+      "explorer": "https://explorer.solana.com/tx/3BPrsegdazhuc57Pw9jDu66Zd3MLEWxSLhz1YSfWUNvgiQajYAPtDvxxTJDHE5P99AEW61xgir8io9P3M1K2yTdd?cluster=devnet",
+      "at": "2026-12-11T15:05:52.562Z",
+      "maxOracleAgeSec": 180
+    },
+    {
+      "step": "init_perp_0",
+      "sig": "4VMNccSBCdQqQoKU2ofJe2WrCbynT4jCpUZ4TdVQSjBkpp31uTUpjBCbstWV3xkzaW1G5FLw8srtwWi7gmZsircu",
+      "explorer": "https://explorer.solana.com/tx/4VMNccSBCdQqQoKU2ofJe2WrCbynT4jCpUZ4TdVQSjBkpp31uTUpjBCbstWV3xkzaW1G5FLw8srtwWi7gmZsircu?cluster=devnet",
+      "at": "2026-12-11T15:05:54.133Z",
+      "market": "3LVt4STQFoHhZbLMdc8AMP4aKUW8dBXUE1H8Vh4AokFa"
+    },
+    {
+      "step": "set_asset_1",
+      "sig": "3vBenJFTwNFPhN8TCFWRZYwJdcLEs8B94HLkvbevUYtUiXegGqLC3N5MqwGAXKT2HbuEBYMnRCA49j1uhBKuBAd9",
+      "explorer": "https://explorer.solana.com/tx/3vBenJFTwNFPhN8TCFWRZYwJdcLEs8B94HLkvbevUYtUiXegGqLC3N5MqwGAXKT2HbuEBYMnRCA49j1uhBKuBAd9?cluster=devnet",
+      "at": "2026-12-11T15:05:55.248Z",
+      "maxOracleAgeSec": 180
+    },
+    {
+      "step": "init_perp_1",
+      "sig": "1E7qab4XUSuZj9Q2WWSfmJy3ccXCkRR1Spz88cXV6HpuNhZ1AVGR2Ysmd3VbKayAYDxw5fAxX3sdF8ZLikndKBo",
+      "explorer": "https://explorer.solana.com/tx/1E7qab4XUSuZj9Q2WWSfmJy3ccXCkRR1Spz88cXV6HpuNhZ1AVGR2Ysmd3VbKayAYDxw5fAxX3sdF8ZLikndKBo?cluster=devnet",
+      "at": "2026-12-11T15:05:56.848Z",
+      "market": "GVX7qnWzG3ihDQYHSAy8taevxrXxjEPN2za6gxEcSVvV"
+    },
+    {
+      "step": "set_keeper",
+      "sig": "3i7bLtzZ1VX8QPPvpAxm1Cb5rGrN7fsd5NVjnN5DTmhKdkjWXCdAhxmpJWhozYaiMCX7FmA7wwsXb1xy35Fmwjmw",
+      "explorer": "https://explorer.solana.com/tx/3i7bLtzZ1VX8QPPvpAxm1Cb5rGrN7fsd5NVjnN5DTmhKdkjWXCdAhxmpJWhozYaiMCX7FmA7wwsXb1xy35Fmwjmw?cluster=devnet",
+      "at": "2026-12-11T15:05:58.453Z",
+      "keeper": "BTJi9Ad73Px4BRS2Eq7eRzhUC3J4hQXdNqPuLgpWpmGd"
+    },
+    {
+      "step": "fund_pusher",
+      "sig": "4Q73VAJoQh52mza8yvu7SNVjoXz1xKhym5Tra7RMHn6pmwG4N8d2ZfrvbmMt7GEa48cLqG8c1vS1MZPZ7kwfjpP1",
+      "explorer": "https://explorer.solana.com/tx/4Q73VAJoQh52mza8yvu7SNVjoXz1xKhym5Tra7RMHn6pmwG4N8d2ZfrvbmMt7GEa48cLqG8c1vS1MZPZ7kwfjpP1?cluster=devnet",
+      "to": "F3BgZSxw6K48oRqy3oKEby4yitLESHFA1zVLMCBh5GzZ",
+      "sol": 0.5
+    },
+    {
+      "step": "fund_keeper",
+      "sig": "4H5pDGDDVuHGxzgPqBiSay5Fyq9YFNnBS7T6FC3PmK44x2HibdFgcnb8Z8hKud9QiTMshNyfvQrB7b5ZchNyZGDQ",
+      "explorer": "https://explorer.solana.com/tx/4H5pDGDDVuHGxzgPqBiSay5Fyq9YFNnBS7T6FC3PmK44x2HibdFgcnb8Z8hKud9QiTMshNyfvQrB7b5ZchNyZGDQ?cluster=devnet",
+      "to": "BTJi9Ad73Px4BRS2Eq7eRzhUC3J4hQXdNqPuLgpWpmGd",
+      "sol": 1.5
+    },
+    {
+      "step": "fund_mm",
+      "sig": "2HRLq9z2VnqQ17pKBFpR6QgKNELnqV2jHaPddDBZc8PQqQbu7qzEXFNuRHiwkh5xoiveU9YmLYefWe72MUT8mjbb",
+      "explorer": "https://explorer.solana.com/tx/2HRLq9z2VnqQ17pKBFpR6QgKNELnqV2jHaPddDBZc8PQqQbu7qzEXFNuRHiwkh5xoiveU9YmLYefWe72MUT8mjbb?cluster=devnet",
+      "to": "FYcrTEqasqF63yRMTyRdbm7UgF1hCx1w2KdfVH3rvvgc",
+      "sol": 1
+    },
+    {
+      "step": "set_oracle_age_SOL",
+      "sig": "3aJX7RmRgAG2tFFnGPB2eJTBucCvnzLBoTUu1JW1d2PQE4KfqED8Wbozid8icQPyYdvMqb2K7AdyobpWZkw1AFvk",
+      "explorer": "https://explorer.solana.com/tx/3aJX7RmRgAG2tFFnGPB2eJTBucCvnzLBoTUu1JW1d2PQE4KfqED8Wbozid8icQPyYdvMqb2K7AdyobpWZkw1AFvk?cluster=devnet",
+      "maxOracleAgeSec": 300,
+      "from": 180
+    },
+    {
+      "step": "set_oracle_age_BTC",
+      "sig": "3skhfPH6HbDSp6kcTPok9gkh5PkvPJr9tvtxVhQpcYqFXWMnNzwnSuF4HswZZWLeqgL21SwbHeKRS3Q9mMCenAjF",
+      "explorer": "https://explorer.solana.com/tx/3skhfPH6HbDSp6kcTPok9gkh5PkvPJr9tvtxVhQpcYqFXWMnNzwnSuF4HswZZWLeqgL21SwbHeKRS3Q9mMCenAjF?cluster=devnet",
+      "maxOracleAgeSec": 300,
+      "from": 180
+    },
+    {
+      "step": "upgrade_fill_or_kill",
+      "sig": "2DRANh7mBsJCMdBkfHVKd8AAkYAh3PHVdyembUBpgNn9ou9ufmygkJKtkUqijNHD842qv3xM25VLANoCkCQ925ms",
+      "explorer": "https://explorer.solana.com/tx/2DRANh7mBsJCMdBkfHVKd8AAkYAh3PHVdyembUBpgNn9ou9ufmygkJKtkUqijNHD842qv3xM25VLANoCkCQ925ms?cluster=devnet",
+      "so_bytes": 590808
+    }
+  ],
+  "current": {
+    "so_bytes": 590808,
+    "sha256": "3ca3859d4ea2d8c1c68a7effc1128c404ff1610cc7f73a59039b068468ace00d",
+    "built_with": "cargo build-sbf --arch v3 (Agave 4.1.2, platform-tools v1.54)",
+    "deployed": "2026-12-12",
+    "upgrade_tx": "2DRANh7mBsJCMdBkfHVKd8AAkYAh3PHVdyembUBpgNn9ou9ufmygkJKtkUqijNHD842qv3xM25VLANoCkCQ925ms"
+  }
+}
