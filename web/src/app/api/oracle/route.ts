@@ -4,8 +4,7 @@
 // "coingecko". One read every 5 s at most, shared by every visitor. Read-only and keyless for the caller.
 
 import { NextResponse } from "next/server";
-import { readSimple } from "@/lib/prices/gecko";
-import { geckoGet } from "@/lib/server/coingecko";
+import { simplePrice } from "@/lib/server/coingecko";
 import { memo } from "@/lib/server/memo";
 import { oraclePrices, type OraclePrice } from "@/lib/server/oracle";
 
@@ -26,15 +25,9 @@ async function read(): Promise<Body> {
       chainAfter = Date.now() + 60_000;
     }
   }
-  // (CoinGecko's own price, the same shared answer the price route falls back to: kept a minute, every instance, and
-  //  counted against the key's daily budget, which may refuse it: lib/server/geckoBudget)
-  const j = readSimple(
-    await geckoGet(
-      "coingecko",
-      "/simple/price?ids=solana,bitcoin&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true&precision=full",
-      { timeoutMs: 4000, revalidate: 60 },
-    ),
-  );
+  // (CoinGecko's own price, the same shared answer the price route falls back to: kept a minute, every instance, never
+  //  older than two, and counted against the key's daily budget, which may refuse it: lib/server/geckoBudget)
+  const j = await simplePrice(60);
   return {
     at: Date.now(),
     source: "coingecko",

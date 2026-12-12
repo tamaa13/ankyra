@@ -7,6 +7,7 @@
 //   no key: the public API, which allows a few calls a minute shared by everyone on the same network (enough to work
 //     on the app, not to host it), and for the on-chain data GeckoTerminal's public API (CoinGecko's on-chain data).
 import "server-only";
+import { SIMPLE_PATH, freshSimple, type GeckoAsset, type SimplePrice } from "@/lib/prices/gecko";
 import type { Api } from "./candles";
 import { createBudget, dailyCalls } from "./geckoBudget";
 
@@ -72,6 +73,15 @@ export async function geckoGet(api: Api, path: string, o: GeckoOptions | number 
   if (!r.ok) throw new Error(`CoinGecko ${api === "onchain" ? "on-chain " : ""}HTTP ${r.status}`);
   return r.json();
 }
+
+/** both assets' simple price, kept `lifeS` seconds in the shared cache and never older than twice that
+ *  (lib/prices/gecko freshSimple) */
+export const simplePrice = (lifeS: number, timeoutMs = 4000): Promise<Record<GeckoAsset, SimplePrice>> =>
+  freshSimple(
+    (pastCache) => geckoGet("coingecko", SIMPLE_PATH, pastCache ? { timeoutMs } : { timeoutMs, revalidate: lifeS }),
+    Date.now(),
+    lifeS,
+  );
 
 /** whether the paid plan's parameters can be asked for (`interval=hourly|daily`, `/ohlc/range`) */
 export const paid = () => plan() === "pro";

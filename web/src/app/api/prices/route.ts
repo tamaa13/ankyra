@@ -3,12 +3,14 @@
 // comes from CoinGecko's simple price, asked at most every 15 minutes and shared by every server instance through
 // Next's Data Cache: the Demo key's 10,000 calls a month (a few hundred a day for the whole web) cannot carry a
 // read every few seconds, which a two-second poll from every page would cost. When the oracle cannot be read, CoinGecko's
-// own price, at most once a minute, and the answer says which source it came from. When CoinGecko's daily budget is
-// spent (lib/server/geckoBudget), the 24-hour figure is left out: the price itself never depends on it.
+// own price, at most once a minute, and the answer says which source it came from. CoinGecko's figures are judged by
+// their own time, not the cache's: older than twice their cache life, they are asked for again past the cache, and
+// never served as current. When CoinGecko's daily budget is spent (lib/server/geckoBudget), or its figures stay old,
+// the 24-hour figure is left out: the price itself never depends on it.
 
 import { NextResponse } from "next/server";
-import { openOf, readSimple, type GeckoAsset } from "@/lib/prices/gecko";
-import { geckoGet } from "@/lib/server/coingecko";
+import { openFresh, openOf, type GeckoAsset, type SimplePrice } from "@/lib/prices/gecko";
+import { simplePrice } from "@/lib/server/coingecko";
 import { memo } from "@/lib/server/memo";
 import { oraclePrices } from "@/lib/server/oracle";
 
@@ -23,27 +25,29 @@ type Tick = {
 };
 type Body = { at: number; source: "coingecko" | "oracle"; SOL: Tick; BTC: Tick };
 
-const SIMPLE =
-  "/simple/price?ids=solana,bitcoin&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true&precision=full";
-/** the 24-hour opens: kept 15 minutes here and in the shared cache */
-const OPENS_MS = 15 * 60_000;
+/** the 24-hour opens: asked for every 15 minutes, here and in the shared cache */
+const OPENS_S = 15 * 60;
 /** CoinGecko's own price when the oracle cannot be read: kept a minute */
 const FALLBACK_S = 60;
 
-let opens: { at: number; SOL: number | null; BTC: number | null } | null = null;
+/** CoinGecko's last good answer for the opens, and when it was asked for (ms) */
+let opens: { at: number; j: Record<GeckoAsset, SimplePrice> | null } = { at: 0, j: null };
 
-/** each asset's price 24 hours ago, from CoinGecko's price and its 24-hour change; null when it cannot be had */
-async function opens24h(): Promise<{ SOL: number | null; BTC: number | null }> {
-  if (opens && Date.now() - opens.at < OPENS_MS) return opens;
-  try {
-    const j = readSimple(await geckoGet("coingecko", SIMPLE, { timeoutMs: 4000, revalidate: OPENS_MS / 1000 }));
-    opens = { at: Date.now(), SOL: openOf(j.SOL), BTC: openOf(j.BTC) };
-  } catch (e) {
-    console.warn(`[prices] no 24-hour figures from CoinGecko for now: ${e instanceof Error ? e.message : String(e)}`);
-    // (asked again in a minute, not on every read)
-    opens = { at: Date.now() - OPENS_MS + 60_000, SOL: opens?.SOL ?? null, BTC: opens?.BTC ?? null };
+/** each asset's price 24 hours ago, from CoinGecko's price and its 24-hour change; null when it cannot be had, or
+ *  when the last good answer is older than twice its life (a refresh that keeps failing must not leave it on) */
+async function opens24h(): Promise<Record<GeckoAsset, number | null>> {
+  const now = Date.now();
+  if (now - opens.at >= OPENS_S * 1000) {
+    try {
+      opens = { at: now, j: await simplePrice(OPENS_S) };
+    } catch (e) {
+      console.warn(`[prices] no 24-hour figures from CoinGecko for now: ${e instanceof Error ? e.message : String(e)}`);
+      // (asked again in a minute, not on every read)
+      opens = { at: now - OPENS_S * 1000 + 60_000, j: opens.j };
+    }
   }
-  return opens;
+  const { j } = opens;
+  return { SOL: j && openFresh(j.SOL, now, 2 * OPENS_S), BTC: j && openFresh(j.BTC, now, 2 * OPENS_S) };
 }
 
 async function read(): Promise<Body> {
@@ -62,7 +66,7 @@ async function read(): Promise<Body> {
     console.warn(
       `[prices] the oracle could not be read, CoinGecko's price: ${e instanceof Error ? e.message : String(e)}`,
     );
-    const j = readSimple(await geckoGet("coingecko", SIMPLE, { timeoutMs: 4000, revalidate: FALLBACK_S }));
+    const j = await simplePrice(FALLBACK_S);
     const tick = (a: GeckoAsset): Tick => ({
       price: j[a].price,
       open24h: openOf(j[a]),

@@ -53,3 +53,34 @@ export function readSimple(j: unknown): Record<GeckoAsset, SimplePrice> {
 /** where the price stood 24 hours ago, from the price now and its change since (%) */
 export const openOf = (p: SimplePrice): number | null =>
   p.change24h === null || p.change24h <= -100 ? null : p.price / (1 + p.change24h / 100);
+
+/** both assets' price, 24-hour change and time, as readSimple reads them */
+export const SIMPLE_PATH =
+  "/simple/price?ids=solana,bitcoin&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true&precision=full";
+
+/** whether CoinGecko's figures for `p` are at most `maxAgeS` old at `nowMs` (an unknown time is not) */
+const recent = (p: SimplePrice, nowMs: number, maxAgeS: number) => p.updated > 0 && nowMs / 1000 - p.updated <= maxAgeS;
+
+/**
+ * CoinGecko's simple price, current. `ask(false)` reads it through the shared cache, which keeps an answer `lifeS`
+ * seconds; `ask(true)` asks CoinGecko itself. Figures older than twice that life come from a cache entry that stopped
+ * being refreshed, so CoinGecko is asked again past the cache, and figures still that old throw: an old answer is never
+ * passed on as current.
+ */
+export async function freshSimple(
+  ask: (pastCache: boolean) => Promise<unknown>,
+  nowMs: number,
+  lifeS: number,
+): Promise<Record<GeckoAsset, SimplePrice>> {
+  const ok = (j: Record<GeckoAsset, SimplePrice>) => recent(j.SOL, nowMs, 2 * lifeS) && recent(j.BTC, nowMs, 2 * lifeS);
+  const cached = readSimple(await ask(false));
+  if (ok(cached)) return cached;
+  const direct = readSimple(await ask(true));
+  if (ok(direct)) return direct;
+  const age = Math.round(nowMs / 1000 - Math.min(direct.SOL.updated, direct.BTC.updated));
+  throw new Error(`CoinGecko's figures are ${age} s old, past ${2 * lifeS} s`);
+}
+
+/** an asset's 24-hour open while its figures are at most `maxAgeS` old at `nowMs`, null after */
+export const openFresh = (p: SimplePrice, nowMs: number, maxAgeS: number): number | null =>
+  recent(p, nowMs, maxAgeS) ? openOf(p) : null;
