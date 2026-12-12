@@ -4,3 +4,4 @@ tsconfig.tsbuildinfo
 .scratch/
 .next-*/
 __pycache__/
+.vercel
