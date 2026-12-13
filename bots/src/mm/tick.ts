@@ -113,6 +113,10 @@ export interface MmReport {
 }
 
 export async function mmTick(d: MmDeps, s: MmState, wallNow: number, markets: readonly Market[]): Promise<MmReport> {
+  // per-market state only for markets still listed: closed markets would otherwise stay in it for good
+  const listed = new Set(markets.map((m) => m.id));
+  for (const id of s.placed.keys()) if (!listed.has(id)) s.placed.delete(id);
+  if (s.inventory) for (const id of s.inventory.keys()) if (!listed.has(id)) s.inventory.delete(id);
   const r: MmReport = { requoted: 0, pulled: 0, skipped: 0, errors: [] };
   const minReq = d.minRequoteSec ?? { perp: 3, outcome: 10 };
   const maxAge = { SOL: 90, BTC: 120, ...(d.maxPriceAge ?? {}) } as Record<Asset, number>;

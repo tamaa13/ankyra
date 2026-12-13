@@ -70,6 +70,7 @@ import { accountSize, decodeAccount, decodeAccountPartial, discriminator, fieldO
 import { readOracle } from "../lib/oracle.ts";
 import type { Logger } from "../lib/log.ts";
 import { isTransient, sendAndConfirmIdempotent } from "../lib/send.ts";
+import { TtlCache } from "../lib/ttlCache.ts";
 
 type Rec = Record<string, unknown>;
 const bs58 = utils.bytes.bs58;
@@ -300,24 +301,23 @@ export function anchorEngine(o: AnchorEngineOpts): Engine {
 
   // ---------------- account reads: short TTL cache + batched prefetch (public RPCs rate-limit) ----------------
   const ACCT_TTL_MS = 3_000;
-  const acctCache = new Map<string, { at: number; info: AccountInfo<Buffer> | null }>();
+  // entries are read at most 60 s old (sub-accounts); kept 2 min, so closed markets leave the cache
+  const acctCache = new TtlCache<AccountInfo<Buffer> | null>(120_000);
   async function getAccount(pk: PublicKey, maxAgeMs = ACCT_TTL_MS): Promise<AccountInfo<Buffer> | null> {
     const k = pk.toBase58();
-    const c = acctCache.get(k);
-    if (c && Date.now() - c.at < maxAgeMs) return c.info;
+    const c = acctCache.get(k, maxAgeMs);
+    if (c) return c.value;
     const info = await conn.getAccountInfo(pk, "confirmed");
-    acctCache.set(k, { at: Date.now(), info });
+    acctCache.set(k, info);
     return info;
   }
   async function prefetchAccounts(pks: PublicKey[]): Promise<void> {
-    const now = Date.now();
-    const miss = [...new Map(pks.map((p) => [p.toBase58(), p])).values()].filter((p) => {
-      const c = acctCache.get(p.toBase58());
-      return !c || now - c.at >= ACCT_TTL_MS;
-    });
+    const miss = [...new Map(pks.map((p) => [p.toBase58(), p])).values()].filter(
+      (p) => !acctCache.get(p.toBase58(), ACCT_TTL_MS),
+    );
     for (const c of chunks(miss, 100)) {
       const infos = await conn.getMultipleAccountsInfo(c, "confirmed");
-      c.forEach((p, i) => acctCache.set(p.toBase58(), { at: Date.now(), info: infos[i] ?? null }));
+      c.forEach((p, i) => acctCache.set(p.toBase58(), infos[i] ?? null));
     }
   }
   const invalidate = (...pks: PublicKey[]) => pks.forEach((p) => acctCache.delete(p.toBase58()));
