@@ -16,7 +16,7 @@ import { evaluate, STALE_SEC, transitions, recordRpc, rollingRpcPerDay } from ".
 import type { Condition, NoAskState, SvcStatus, RpcHistory } from "./check.ts";
 import { booksWithoutAsk, trackEmpty } from "./books.ts";
 import { PublicKey } from "@solana/web3.js";
-import type { Connection } from "@solana/web3.js";
+import { Connection } from "@solana/web3.js";
 import type { Asset } from "@ankyra/shared";
 import { anchorEngine } from "../chain/anchor.ts";
 import { connectGuarded, keyPath, loadKeypair } from "../lib/cluster.ts";
@@ -48,6 +48,54 @@ const emptySince: { protection: Map<string, number>; hourly: Map<string, number>
 };
 let lastBooks = 0;
 let mmLastTxOnChain: number | undefined;
+/**
+ * HEARTBEAT_ADDRESSES="name=address@signer,…" (private config): an address whose latest transaction SIGNED (fee payer)
+ * by `signer` proves a primary alive, e.g. the primary MM's perp sub-account and the MM key. Transactions others pay
+ * for (a keeper's prune of that account's expired orders) do not count.
+ */
+const HEARTBEATS = (process.env.HEARTBEAT_ADDRESSES ?? "")
+  .split(",")
+  .map((x) => /^([^=]+)=([^@]+)@(.+)$/.exec(x.trim()))
+  .filter((m): m is RegExpExecArray => m !== null)
+  .map((m) => ({ name: m[1]!, address: new PublicKey(m[2]!), signer: m[3]! }));
+const heartbeatConn = new Connection(process.env.HEARTBEAT_RPC_URL ?? "https://api.devnet.solana.com", "confirmed");
+const heartbeats: Record<string, number> = {};
+const payerOf = new Map<string, string | null>(); // signature → fee payer (transactions never change)
+const oracleAgeSec: Record<string, number> = {};
+let maxOracleAgeSec: number | undefined;
+/** Every check (not on the slower books cadence): the primaries' on-chain heartbeats and the oracle age. */
+async function checkPrimary(): Promise<void> {
+  for (const h of HEARTBEATS) {
+    const sigs = await heartbeatConn.getSignaturesForAddress(h.address, { limit: 5 }, "confirmed");
+    let found = false;
+    for (const s of sigs) {
+      if (!payerOf.has(s.signature)) {
+        const tx = await heartbeatConn.getTransaction(s.signature, {
+          commitment: "confirmed",
+          maxSupportedTransactionVersion: 0,
+        });
+        payerOf.set(s.signature, tx?.transaction.message.staticAccountKeys[0]?.toBase58() ?? null);
+      }
+      if (payerOf.get(s.signature) === h.signer && s.blockTime) {
+        heartbeats[h.name] = s.blockTime;
+        found = true;
+        break;
+      }
+    }
+    // none of the latest five is the signer's: its last transaction is older than all of them
+    const oldest = Math.min(...sigs.map((s) => s.blockTime ?? Infinity));
+    if (!found && Number.isFinite(oldest)) heartbeats[h.name] = Math.min(heartbeats[h.name] ?? Infinity, oldest);
+  }
+  if (payerOf.size > 500) payerOf.clear();
+  if (!engine || !readConn) {
+    const { conn, cluster } = await connectGuarded();
+    readConn = conn;
+    engine = anchorEngine({ conn, cluster, keeper: loadKeypair(keyPath("keeper")) }); // reads only
+  }
+  const now = Math.floor(Date.now() / 1000);
+  for (const a of ["SOL", "BTC"] as const) oracleAgeSec[a] = now - (await readOracle(readConn, a)).publishTime;
+  maxOracleAgeSec ??= await engine.oracleMaxAgeSec?.("SOL");
+}
 let mmPubkey: PublicKey | null = null;
 // Host sleep: the watchdog's own loop stalls while the machine sleeps (dark wakes run it for a few
 // seconds). Open 'host asleep' at the first tick after a gap > 3 min; close it after 2 normal ticks.
@@ -160,6 +208,9 @@ function tick(): void {
     ...(expiredSince !== undefined ? { expiredSince } : {}),
     noAsk,
     ...(mmLastTxOnChain !== undefined ? { mmLastTxOnChain } : {}),
+    heartbeats,
+    oracleAgeSec,
+    ...(maxOracleAgeSec !== undefined ? { maxOracleAgeSec } : {}),
     ...(hostAsleepSince !== undefined ? { hostAsleepSince } : {}),
   });
   const { alerts, recovered } = transitions(open, cur);
@@ -196,6 +247,11 @@ while (!stop) {
       hostAsleepSince = undefined;
     }
     lastLoopAt = t;
+    await checkPrimary().catch((e) =>
+      log.warn("primary heartbeat read failed (will retry)", {
+        err: e instanceof Error ? e.message.slice(0, 160) : String(e),
+      }),
+    );
     await checkBooks().catch((e) =>
       log.warn("book liveness read failed (will retry)", {
         err: e instanceof Error ? e.message.slice(0, 160) : String(e),

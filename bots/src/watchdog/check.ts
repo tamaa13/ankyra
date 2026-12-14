@@ -15,6 +15,8 @@
  *   pusher oracle-stale on-chain price of an asset older than 5 min (the program refuses it after max_oracle_age_sec)
  *   keeper settlement-at-risk / settlement-lost
  *                       a group unsettled 15 min after T / the oracle ring wrapped past T (SettlementPriceLost)
+ *   heartbeat <name>-silent  a configured address (HEARTBEAT_ADDRESSES) had no transaction for > 5 min
+ *   oracle <A>-stale    the on-chain price is older than the program's max age (whoever pushes it)
  *   rpc over-budget     the services' requests/day, averaged over the last hour, exceed the budget (150k)
  *   books protection-no-ask / hourly-no-ask
  *                       read on-chain: an active protection rung (> 15 min to T) or an hourly rung
@@ -63,6 +65,12 @@ export function evaluate(
     rpcBudgetPerDay?: number;
     /** Requests/day over the last hour (rollingRpcPerDay); no budget verdict without it. */
     rpcPerDay?: number;
+    /** On-chain heartbeats: name → block time of the address's latest transaction (e.g. the primary MM's perp sub-account). */
+    heartbeats?: Record<string, number>;
+    heartbeatMaxSec?: number;
+    /** On-chain oracle age per asset (s), against the program's max age. */
+    oracleAgeSec?: Record<string, number>;
+    maxOracleAgeSec?: number;
   } = {},
 ): Condition[] {
   const out: Condition[] = [];
@@ -202,6 +210,28 @@ export function evaluate(
         });
     }
   }
+  // the primary's own on-chain signs of life: with a standby on another machine, the service can look alive while its
+  // primary is gone; these catch that within a check
+  const hbMax = opts.heartbeatMaxSec ?? STALE_SEC;
+  for (const [name, at] of Object.entries(opts.heartbeats ?? {}))
+    if (now - at > hbMax)
+      out.push({
+        key: `heartbeat ${name}`,
+        svc: "heartbeat",
+        what: `${name}-silent`,
+        since: at,
+        detail: `no transaction for ${now - at} s (max ${hbMax} s)`,
+      });
+  const oMax = opts.maxOracleAgeSec ?? 300;
+  for (const [a, age] of Object.entries(opts.oracleAgeSec ?? {}))
+    if (age > oMax)
+      out.push({
+        key: `oracle ${a}`,
+        svc: "oracle",
+        what: `${a}-stale`,
+        since: now - age,
+        detail: `${a} on-chain price ${age} s old (the program refuses it after ${oMax} s)`,
+      });
   const budget = opts.rpcBudgetPerDay ?? 150_000;
   const total = opts.rpcPerDay;
   if (total !== undefined && total > budget)

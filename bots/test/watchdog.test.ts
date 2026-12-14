@@ -201,3 +201,24 @@ test("watchdog: mm low-sol below 0.1 SOL", async () => {
   assert.ok(evaluate(mm(0.0003), now).some((c) => c.key === "mm low-sol"));
   assert.ok(!evaluate(mm(0.5), now).some((c) => c.key === "mm low-sol"));
 });
+
+test("watchdog: a primary's on-chain heartbeat silent > 5 min, or an oracle past the program's max age, alerts", async () => {
+  const { evaluate } = await import("../src/watchdog/check.ts");
+  const now = 10_000;
+  const quiet = evaluate({}, now, {
+    heartbeats: { "mm-primary": now - 60 },
+    oracleAgeSec: { SOL: 40, BTC: 45 },
+    maxOracleAgeSec: 300,
+  });
+  assert.deepEqual(quiet, []);
+  const out = evaluate({}, now, {
+    heartbeats: { "mm-primary": now - 301 },
+    oracleAgeSec: { SOL: 301, BTC: 45 },
+    maxOracleAgeSec: 300,
+  });
+  assert.deepEqual(
+    out.map((c) => c.key),
+    ["heartbeat mm-primary", "oracle SOL"],
+  );
+  assert.match(out[0]!.detail ?? "", /no transaction for 301 s/);
+});
