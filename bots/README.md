@@ -85,6 +85,10 @@ Before deploying a change on the transaction path: `pnpm smoke:devnet` runs the 
 every send simulated (no state change, ~50 RPC requests) and exits 1 if an instruction fails to build or the
 program's account checks reject it.
 
+Fallback on another machine (the server down): start the FULL default set, never a subset, with
+`SVC_FALLBACK=1 scripts/svc.sh start`; `pnpm fallback:check` must then pass (every default service running here,
+oracle within Config's max age, σ within the program's 6 h). Stop each one by name once the server is back.
+
 After restarting a service, verify it on the new process's own lines and its heartbeat, never on older log lines:
 take `t=$(date -u +%Y-%m-%dT%H:%M:%SZ)` before the restart, then `scripts/logs-since-up.sh <svc> --after "$t"` (exit 3
 until the new process has logged its start). Heartbeats: the pusher's pushes, the keeper's `lastTickAt`, the MM's

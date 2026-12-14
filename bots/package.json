@@ -19,6 +19,7 @@
     "vectors": "node scripts/gen-vectors.ts",
     "setup:keys": "node --env-file-if-exists=.env scripts/setup-keys.ts",
     "smoke:devnet": "node --env-file-if-exists=.env scripts/smoke-devnet.ts",
+    "fallback:check": "node --env-file-if-exists=.env scripts/fallback-check.ts",
     "fixture:oct10": "node --env-file-if-exists=.env scripts/fetch-replay-fixture.ts"
   },
   "dependencies": {
