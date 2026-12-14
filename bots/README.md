@@ -85,6 +85,11 @@ Before deploying a change on the transaction path: `pnpm smoke:devnet` runs the 
 every send simulated (no state change, ~50 RPC requests) and exits 1 if an instruction fails to build or the
 program's account checks reject it.
 
+After restarting a service, verify it on the new process's own lines and its heartbeat, never on older log lines:
+take `t=$(date -u +%Y-%m-%dT%H:%M:%SZ)` before the restart, then `scripts/logs-since-up.sh <svc> --after "$t"` (exit 3
+until the new process has logged its start). Heartbeats: the pusher's pushes, the keeper's `lastTickAt`, the MM's
+transactions on chain, the watchdog's `lastCheckAt`.
+
 Dry runs: `pnpm pusher --dry-run` reads CoinGecko and the chain and logs what it would push; `pnpm keeper --dry-run`
 and `pnpm mm --dry-run` use the in-memory engine.
 
