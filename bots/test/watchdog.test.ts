@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, transitions, watchedServices } from "../src/watchdog/check.ts";
+import { evaluate, stillWatched, transitions, watchedServices } from "../src/watchdog/check.ts";
 import type { Condition } from "../src/watchdog/check.ts";
 
 const now = 1_800_000_000;
@@ -227,4 +227,19 @@ test("watchdog: WATCH_SERVICES defaults to the local set; empty watches no local
   assert.deepEqual(watchedServices(undefined), ["pusher", "keeper", "mm", "vol"]);
   assert.deepEqual(watchedServices(""), []);
   assert.deepEqual(watchedServices(" pusher, mm ,"), ["pusher", "mm"]);
+});
+
+test("watchdog: after a rule change, a restored incident the new rules no longer check is retired, not recovered", () => {
+  const c = (key: string, svc: string) => ({ key, svc, what: key.split(" ")[1]!, since: 0 });
+  const onChainOnly = { services: [], heartbeats: ["mm-any"], books: false };
+  assert.equal(stillWatched(c("heartbeat mm-primary", "heartbeat"), onChainOnly), false); // its address was dropped
+  assert.equal(stillWatched(c("heartbeat mm-any", "heartbeat"), onChainOnly), true);
+  assert.equal(stillWatched(c("pusher down", "pusher"), onChainOnly), false);
+  assert.equal(stillWatched(c("books protection-no-ask", "books"), onChainOnly), false);
+  assert.equal(stillWatched(c("rpc over-budget", "rpc"), onChainOnly), false);
+  assert.equal(stillWatched(c("oracle SOL", "oracle"), onChainOnly), true);
+  const full = { services: ["pusher", "keeper", "mm", "vol"], heartbeats: [], books: true };
+  assert.equal(stillWatched(c("pusher down", "pusher"), full), true);
+  assert.equal(stillWatched(c("books protection-no-ask", "books"), full), true);
+  assert.equal(stillWatched(c("rpc over-budget", "rpc"), full), true);
 });

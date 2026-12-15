@@ -4,7 +4,8 @@
  * check.ts. Each incident is announced once: `HH:MM ALERT <svc> <what> <since>` appended to the
  * alert inbox (ALERT_INBOX) and a macOS notification (osascript, if
  * present); `RECOVERED` when it clears. Open incidents survive a watchdog restart
- * (bots/logs/watchdog.incidents.json), so a restart neither repeats nor loses them.
+ * (bots/logs/watchdog.incidents.json), so a restart neither repeats nor loses them; one the restarted rules
+ * no longer check is closed as `RETIRED`, never as recovered.
  */
 import { execFile } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +13,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "../lib/log.ts";
 import { svcStarted, svcState } from "../lib/svcState.ts";
-import { evaluate, STALE_SEC, transitions, recordRpc, rollingRpcPerDay, watchedServices } from "./check.ts";
+import {
+  evaluate,
+  STALE_SEC,
+  transitions,
+  recordRpc,
+  rollingRpcPerDay,
+  stillWatched,
+  watchedServices,
+} from "./check.ts";
 import type { Condition, NoAskState, SvcStatus, RpcHistory } from "./check.ts";
 import { booksWithoutAsk, trackEmpty } from "./books.ts";
 import { PublicKey } from "@solana/web3.js";
@@ -161,12 +170,14 @@ const hhmm = (t: number) =>
   new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 16) + "Z";
 
-function announce(kind: "ALERT" | "RECOVERED", c: Condition, now: number): void {
+function announce(kind: "ALERT" | "RECOVERED" | "RETIRED", c: Condition, now: number): void {
   const line =
     kind === "ALERT"
       ? `${hhmm(now)} longtail ALERT ${c.svc} ${c.what} ${iso(c.since)}${c.detail ? ` (${c.detail})` : ""}`
-      : `${hhmm(now)} longtail RECOVERED ${c.svc} ${c.what} (was since ${iso(c.since)})`;
-  (kind === "ALERT" ? log.error : log.info)(kind === "ALERT" ? "alert" : "recovered", {
+      : kind === "RECOVERED"
+        ? `${hhmm(now)} longtail RECOVERED ${c.svc} ${c.what} (was since ${iso(c.since)})`
+        : `${hhmm(now)} longtail RETIRED ${c.svc} ${c.what} (open since ${iso(c.since)}; no longer checked here, not recovered)`;
+  (kind === "ALERT" ? log.error : log.info)(kind.toLowerCase(), {
     svc: c.svc,
     what: c.what,
     since: c.since,
@@ -223,6 +234,20 @@ function tick(): void {
 let stop = false;
 process.on("SIGINT", () => (stop = true));
 process.on("SIGTERM", () => (stop = true));
+// Incidents restored from before this start that the current rules no longer check: close them as retired.
+const retired = [...open.values()].filter(
+  (c) =>
+    !stillWatched(c, {
+      services: SERVICES,
+      heartbeats: HEARTBEATS.map((h) => h.name),
+      books: process.env.WATCHDOG_BOOKS !== "0",
+    }),
+);
+for (const c of retired) {
+  open.delete(c.key);
+  announce("RETIRED", c, Math.floor(Date.now() / 1000));
+}
+if (retired.length) writeFileSync(incidentsFile, JSON.stringify([...open.entries()]));
 log.info("watchdog up", {
   services: SERVICES,
   everySec: EVERY_MS / 1000,

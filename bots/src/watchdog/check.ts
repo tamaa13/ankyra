@@ -279,6 +279,29 @@ export function rollingRpcPerDay(hist: RpcHistory): number | undefined {
 }
 
 /** Incident bookkeeping: which conditions to announce now (ALERT once, RECOVERED once). */
+/**
+ * Can this configuration still evaluate an incident restored from before a restart? One it cannot was retired by a
+ * rule change: it did not clear, it stopped being checked, so it must never be announced as recovered.
+ */
+export function stillWatched(
+  c: Condition,
+  cfg: { services: readonly string[]; heartbeats: readonly string[]; books: boolean },
+): boolean {
+  switch (c.svc) {
+    case "heartbeat":
+      return cfg.heartbeats.includes(c.key.slice("heartbeat ".length));
+    case "books":
+      return cfg.books;
+    case "rpc":
+      return cfg.services.length > 0;
+    case "host":
+    case "oracle":
+      return true;
+    default:
+      return cfg.services.includes(c.svc);
+  }
+}
+
 export function transitions(
   open: Map<string, Condition>,
   current: Condition[],
