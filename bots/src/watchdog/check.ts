@@ -36,6 +36,13 @@ export interface Condition {
   detail?: string;
 }
 
+/** WATCH_SERVICES: the local services to watch, comma-separated; empty means none (an on-chain-only watch). */
+export function watchedServices(raw: string | undefined): string[] {
+  return (raw ?? "pusher,keeper,mm,vol")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 export const STALE_SEC = 300;
 /** Push oracle older than this: alert (CoinGecko updates about once a minute; the program refuses it after max_oracle_age_sec). */
 export const PUSH_STALE_SEC = 300;

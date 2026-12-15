@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, transitions } from "../src/watchdog/check.ts";
+import { evaluate, transitions, watchedServices } from "../src/watchdog/check.ts";
 import type { Condition } from "../src/watchdog/check.ts";
 
 const now = 1_800_000_000;
@@ -221,4 +221,10 @@ test("watchdog: a primary's on-chain heartbeat silent > 5 min, or an oracle past
     ["heartbeat mm-primary", "oracle SOL"],
   );
   assert.match(out[0]!.detail ?? "", /no transaction for 301 s/);
+});
+
+test("watchdog: WATCH_SERVICES defaults to the local set; empty watches no local service (on-chain only)", () => {
+  assert.deepEqual(watchedServices(undefined), ["pusher", "keeper", "mm", "vol"]);
+  assert.deepEqual(watchedServices(""), []);
+  assert.deepEqual(watchedServices(" pusher, mm ,"), ["pusher", "mm"]);
 });

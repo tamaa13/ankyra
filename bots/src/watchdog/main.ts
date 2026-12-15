@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "../lib/log.ts";
 import { svcStarted, svcState } from "../lib/svcState.ts";
-import { evaluate, STALE_SEC, transitions, recordRpc, rollingRpcPerDay } from "./check.ts";
+import { evaluate, STALE_SEC, transitions, recordRpc, rollingRpcPerDay, watchedServices } from "./check.ts";
 import type { Condition, NoAskState, SvcStatus, RpcHistory } from "./check.ts";
 import { booksWithoutAsk, trackEmpty } from "./books.ts";
 import { PublicKey } from "@solana/web3.js";
@@ -28,7 +28,7 @@ const dir = process.env.SVC_STATE_DIR ?? join(dirname(fileURLToPath(import.meta.
 // ALERT_INBOX (PM_INBOX is still read as an older name for it)
 const ALERT_INBOX =
   process.env.ALERT_INBOX ?? process.env.PM_INBOX ?? fileURLToPath(new URL("../../logs/alerts.lines", import.meta.url));
-const SERVICES = (process.env.WATCH_SERVICES ?? "pusher,keeper,mm,vol").split(",");
+const SERVICES = watchedServices(process.env.WATCH_SERVICES);
 const EVERY_MS = Number(process.env.WATCHDOG_EVERY_MS ?? 30_000);
 const incidentsFile = join(dir, "watchdog.incidents.json");
 
