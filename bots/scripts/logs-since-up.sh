@@ -11,9 +11,10 @@ if [ "${2:-}" = --after ]; then after=${3:?--after needs a UTC ISO time}; fi
 here=$(cd "$(dirname "$0")/.." && pwd)
 log=${SVC_LOG_DIR:-$here/logs}/$svc.log
 [ -f "$log" ] || { echo "no log at $log" >&2; exit 2; }
-n=$(grep -n "\"msg\":\"$svc up\"" "$log" | tail -1 | cut -d: -f1 || true)
+# -a: an unclean shutdown can leave NUL bytes in a log; grep would then call it binary and stop matching there
+n=$(grep -an "\"msg\":\"$svc up\"" "$log" | tail -1 | cut -d: -f1 || true)
 [ -n "$n" ] || { echo "no '$svc up' line in $log" >&2; exit 2; }
-ts=$(sed -n "${n}p" "$log" | grep -oE '"ts":"[0-9T:.Z-]+"' | head -1 | cut -d'"' -f4)
+ts=$(sed -n "${n}p" "$log" | grep -aoE '"ts":"[0-9T:.Z-]+"' | head -1 | cut -d'"' -f4)
 if [ -n "$after" ] && [[ "${ts:0:19}" < "${after:0:19}" ]]; then
   echo "no '$svc up' since $after (latest: $ts)" >&2
   exit 3

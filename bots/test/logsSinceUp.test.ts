@@ -40,3 +40,13 @@ test("--after: passes once a new 'up' is logged, fails (exit 3) while the latest
 test("no 'up' line at all is an error (exit 2), not an empty pass", () => {
   assert.equal(run([line("2026-12-14T04:00:00.000Z", "tick")], []).code, 2);
 });
+
+test("a log with NUL bytes from an unclean shutdown still yields the latest 'up', not one before the damage", () => {
+  const r = run(
+    [line("2026-12-15T15:08:21.116Z", "mm up"), "\u0000\u0000\u0000", line("2026-12-15T15:15:34.054Z", "mm up")],
+    ["--after", "2026-12-15T15:15:00Z"],
+  );
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /15:15:34/);
+  assert.doesNotMatch(r.out, /15:08:21/);
+});
