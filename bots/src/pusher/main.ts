@@ -41,7 +41,7 @@ const cg = cgConfig();
 const source = quoteSource({
   keyed: cg,
   log,
-  cg: { onRetry: (i) => log.warn("CoinGecko throttled: backing off", i) },
+  cg: { onRetry: (i) => log.warn("CoinGecko request retried after a backoff", i) },
   onFallback: (since, detail) => svcState({ cgFallbackSince: since, cgFallbackDetail: detail }),
 });
 svcState({ cgFallbackSince: 0, cgFallbackDetail: "" });

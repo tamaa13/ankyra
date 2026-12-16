@@ -7,12 +7,13 @@
  * the plan defaults to pro), sent as x-cg-pro-api-key on pro-api.coingecko.com (COINGECKO_API_PLAN=pro) or as
  * x-cg-demo-api-key on api.coingecko.com (demo). After COINGECKO_API_KEY_EXPIRES (ISO time) the key is not used.
  * Without a key: the public endpoint, no header. The pusher falls back to the public endpoint by itself when the
- * key is refused (src/pusher/source.ts). The key is registered as a secret (never logged). HTTP 429 (and 502/503/504) are retried
- * with backoff: Retry-After when CoinGecko sends it, else exponential from 2 s, capped at 60 s.
+ * key is refused (src/pusher/source.ts). The key is registered as a secret (never logged). HTTP 429 (and 502/503/504) and a
+ * failed request (network error or timeout) are retried with backoff: Retry-After when CoinGecko sends it, else exponential
+ * from 2 s, capped at 60 s. Other HTTP errors (401, 403, ...) and a malformed body are not.
  */
 import type { Asset } from "@ankyra/shared";
 import { existsSync, readFileSync } from "node:fs";
-import { registerSecret } from "./log.ts";
+import { errMsg, registerSecret } from "./log.ts";
 
 export const CG_IDS: Record<Asset, string> = { SOL: "solana", BTC: "bitcoin" };
 
@@ -79,7 +80,8 @@ export interface CgDeps {
   baseDelayMs?: number;
   maxDelayMs?: number;
   timeoutMs?: number;
-  onRetry?: (info: { attempt: number; status: number; delayMs: number }) => void;
+  /** status 0: the request itself failed (network error or timeout); `error` then says why. */
+  onRetry?: (info: { attempt: number; status: number; delayMs: number; error?: string }) => void;
   nowMs?: () => number;
 }
 
@@ -109,20 +111,32 @@ export async function cgGet<T>(path: string, params: Record<string, string>, dep
   const maxRetries = deps.maxRetries ?? 4;
   const url = `${cfg.base}${path}?${new URLSearchParams(params).toString()}`;
   for (let attempt = 0; ; attempt++) {
-    const res = await f(url, { headers: cfg.headers, signal: AbortSignal.timeout(deps.timeoutMs ?? 15_000) });
-    if (RETRY_STATUS.has(res.status)) {
+    let res: Response | undefined;
+    let failed: unknown;
+    try {
+      res = await f(url, { headers: cfg.headers, signal: AbortSignal.timeout(deps.timeoutMs ?? 15_000) });
+    } catch (e) {
+      failed = e; // a network error or the timeout: retried like a 429/5xx (a one-off socket failure is common)
+    }
+    if (!res || RETRY_STATUS.has(res.status)) {
       if (attempt >= maxRetries) {
+        if (!res) throw failed;
         if (res.status === 429) throw new CgRateLimited(attempt + 1);
         throw new CgHttpError(res.status, `CoinGecko ${path}: HTTP ${res.status} after ${attempt + 1} attempts`);
       }
       const delayMs = backoffMs(
         attempt,
-        res.headers.get("retry-after"),
+        res?.headers.get("retry-after") ?? null,
         deps.baseDelayMs,
         deps.maxDelayMs,
         deps.nowMs?.() ?? Date.now(),
       );
-      deps.onRetry?.({ attempt: attempt + 1, status: res.status, delayMs });
+      deps.onRetry?.({
+        attempt: attempt + 1,
+        status: res?.status ?? 0,
+        delayMs,
+        ...(res ? {} : { error: errMsg(failed) }),
+      });
       await sleep(delayMs);
       continue;
     }
