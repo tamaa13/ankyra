@@ -38,6 +38,21 @@ export function logger(service: string): Logger {
   };
 }
 
+/** An error's message with its cause (fetch only says "fetch failed"; the cause has the code and address), redacted. */
 export function errMsg(e: unknown): string {
-  return redact(e instanceof Error ? e.message : String(e));
+  if (!(e instanceof Error)) return redact(String(e));
+  return redact(e.cause === undefined ? e.message : `${e.message} (cause: ${causeText(e.cause)})`);
+}
+
+type NetError = Error & { code?: string; address?: string; port?: number };
+function causeText(c: unknown): string {
+  if (!(c instanceof Error)) return String(c);
+  const one = (x: NetError) =>
+    x.address !== undefined
+      ? `${x.code ?? x.name} ${x.address}:${x.port}`
+      : [x.code, x.message].filter(Boolean).join(": ");
+  // a dual-stack connect that failed on every address (IPv6 and IPv4) is one AggregateError of the attempts
+  return c instanceof AggregateError && c.errors.length
+    ? c.errors.map((x) => (x instanceof Error ? one(x) : String(x))).join(", ")
+    : one(c);
 }

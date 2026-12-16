@@ -38,5 +38,18 @@ test("secrets (RPC URLs with API keys) are redacted from logs and error messages
   registerSecret(url);
   assert.equal(redact(`failed via ${url} ok`), "failed via <redacted> ok");
   assert.equal(errMsg(new Error(`429 from ${url}`)), "429 from <redacted>");
+  // fetch puts the network error in `cause`: it is shown (and still redacted)
+  const reset = Object.assign(new Error(`read ECONNRESET via ${url}`), { code: "ECONNRESET" });
+  assert.equal(
+    errMsg(new TypeError("fetch failed", { cause: reset })),
+    "fetch failed (cause: ECONNRESET: read ECONNRESET via <redacted>)",
+  );
+  const attempt = (address: string) =>
+    Object.assign(new Error(`connect ETIMEDOUT ${address}:443`), { code: "ETIMEDOUT", address, port: 443 });
+  const both = new AggregateError([attempt("2606:4700::6812:29"), attempt("104.18.0.41")], "");
+  assert.equal(
+    errMsg(new TypeError("fetch failed", { cause: both })),
+    "fetch failed (cause: ETIMEDOUT 2606:4700::6812:29:443, ETIMEDOUT 104.18.0.41:443)",
+  );
   assert.equal(redact("https://other.test/?api_key=abc123&x=1"), "https://other.test/?api_key=<redacted>&x=1");
 });
