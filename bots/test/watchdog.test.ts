@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, stillWatched, transitions, watchedServices } from "../src/watchdog/check.ts";
+import { evaluate, onChainFresh, stillWatched, transitions, watchedServices } from "../src/watchdog/check.ts";
 import type { Condition } from "../src/watchdog/check.ts";
 
 const now = 1_800_000_000;
@@ -209,12 +209,14 @@ test("watchdog: a primary's on-chain heartbeat silent > 5 min, or an oracle past
     heartbeats: { "mm-primary": now - 60 },
     oracleAgeSec: { SOL: 40, BTC: 45 },
     maxOracleAgeSec: 300,
+    onChainReadAt: now,
   });
   assert.deepEqual(quiet, []);
   const out = evaluate({}, now, {
     heartbeats: { "mm-primary": now - 301 },
     oracleAgeSec: { SOL: 301, BTC: 45 },
     maxOracleAgeSec: 300,
+    onChainReadAt: now,
   });
   assert.deepEqual(
     out.map((c) => c.key),
@@ -242,4 +244,32 @@ test("watchdog: after a rule change, a restored incident the new rules no longer
   assert.equal(stillWatched(c("pusher down", "pusher"), full), true);
   assert.equal(stillWatched(c("books protection-no-ask", "books"), full), true);
   assert.equal(stillWatched(c("rpc over-budget", "rpc"), full), true);
+});
+
+test("watchdog: heartbeats and oracle ages are judged only on a fresh read, never on one from before a pause", async () => {
+  const { evaluate } = await import("../src/watchdog/check.ts");
+  const now = 10_000;
+  const seen = { heartbeats: { "mm-any": now - 3570 }, oracleAgeSec: { SOL: 400 }, maxOracleAgeSec: 300 };
+  // the host slept for an hour: the last read is from before it, so it says nothing about now
+  assert.deepEqual(evaluate({}, now, { ...seen, onChainReadAt: now - 3560 }), []);
+  // a read from this check: really silent, really stale
+  assert.deepEqual(
+    evaluate({}, now, { ...seen, onChainReadAt: now - 5 }).map((c) => c.key),
+    ["heartbeat mm-any", "oracle SOL"],
+  );
+});
+
+test("watchdog: an open on-chain incident the check could not judge (no fresh read) stays open, not recovered", () => {
+  const silent = { key: "heartbeat mm-any", svc: "heartbeat", what: "mm-any-silent", since: 0 };
+  const open = new Map([[silent.key, silent]]);
+  const unjudged = (c: { svc: string }) => c.svc === "heartbeat";
+  assert.deepEqual(transitions(open, [], unjudged), { alerts: [], recovered: [] });
+  assert.equal(open.size, 1);
+  assert.deepEqual(transitions(open, []).recovered, [silent]); // judged and gone: recovered
+});
+
+test("watchdog: on-chain rules are fresh only on a read from the last 90 s; never read is not fresh", () => {
+  assert.equal(onChainFresh(10_000, 9_910), true);
+  assert.equal(onChainFresh(10_000, 9_909), false);
+  assert.equal(onChainFresh(10_000, undefined), false);
 });

@@ -15,6 +15,7 @@ import { logger } from "../lib/log.ts";
 import { svcStarted, svcState } from "../lib/svcState.ts";
 import {
   evaluate,
+  onChainFresh,
   STALE_SEC,
   transitions,
   recordRpc,
@@ -71,6 +72,7 @@ const heartbeatConn = new Connection(process.env.HEARTBEAT_RPC_URL ?? "https://a
 const heartbeats: Record<string, number> = {};
 const payerOf = new Map<string, string | null>(); // signature → fee payer (transactions never change)
 const oracleAgeSec: Record<string, number> = {};
+let onChainReadAt: number | undefined;
 let maxOracleAgeSec: number | undefined;
 /** Every check (not on the slower books cadence): the primaries' on-chain heartbeats and the oracle age. */
 async function checkPrimary(): Promise<void> {
@@ -104,6 +106,7 @@ async function checkPrimary(): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   for (const a of ["SOL", "BTC"] as const) oracleAgeSec[a] = now - (await readOracle(readConn, a)).publishTime;
   maxOracleAgeSec ??= await engine.oracleMaxAgeSec?.("SOL");
+  onChainReadAt = now;
 }
 let mmPubkey: PublicKey | null = null;
 // Host sleep: the watchdog's own loop stalls while the machine sleeps (dark wakes run it for a few
@@ -221,10 +224,12 @@ function tick(): void {
     ...(mmLastTxOnChain !== undefined ? { mmLastTxOnChain } : {}),
     heartbeats,
     oracleAgeSec,
+    ...(onChainReadAt !== undefined ? { onChainReadAt } : {}),
     ...(maxOracleAgeSec !== undefined ? { maxOracleAgeSec } : {}),
     ...(hostAsleepSince !== undefined ? { hostAsleepSince } : {}),
   });
-  const { alerts, recovered } = transitions(open, cur);
+  const fresh = onChainFresh(now, onChainReadAt);
+  const { alerts, recovered } = transitions(open, cur, (c) => !fresh && (c.svc === "heartbeat" || c.svc === "oracle"));
   for (const c of alerts) announce("ALERT", c, now);
   for (const c of recovered) announce("RECOVERED", c, now);
   if (alerts.length || recovered.length) writeFileSync(incidentsFile, JSON.stringify([...open.entries()]));

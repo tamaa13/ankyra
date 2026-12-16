@@ -44,6 +44,12 @@ export function watchedServices(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 export const STALE_SEC = 300;
+/** On-chain reads older than this (s, three 30 s checks) give no verdict. */
+const ONCHAIN_FRESH_SEC = 90;
+/** Can the on-chain rules be judged now? Only on a recent read; never read yet is not fresh. */
+export function onChainFresh(now: number, readAt: number | undefined): boolean {
+  return readAt !== undefined && now - readAt <= ONCHAIN_FRESH_SEC;
+}
 /** Push oracle older than this: alert (CoinGecko updates about once a minute; the program refuses it after max_oracle_age_sec). */
 export const PUSH_STALE_SEC = 300;
 export const SIGMA_STALE_ALERT_SEC = 5 * 3600;
@@ -78,6 +84,9 @@ export function evaluate(
     /** On-chain oracle age per asset (s), against the program's max age. */
     oracleAgeSec?: Record<string, number>;
     maxOracleAgeSec?: number;
+    /** When the heartbeats and oracle ages were last read (s): judged only on a fresh read (onChainFresh), since
+     *  after a pause (a sleeping host) "now - last seen" would include the pause itself. */
+    onChainReadAt?: number;
   } = {},
 ): Condition[] {
   const out: Condition[] = [];
@@ -219,8 +228,9 @@ export function evaluate(
   }
   // the primary's own on-chain signs of life: with a standby on another machine, the service can look alive while its
   // primary is gone; these catch that within a check
+  const fresh = onChainFresh(now, opts.onChainReadAt);
   const hbMax = opts.heartbeatMaxSec ?? STALE_SEC;
-  for (const [name, at] of Object.entries(opts.heartbeats ?? {}))
+  for (const [name, at] of Object.entries(fresh ? (opts.heartbeats ?? {}) : {}))
     if (now - at > hbMax)
       out.push({
         key: `heartbeat ${name}`,
@@ -230,7 +240,7 @@ export function evaluate(
         detail: `no transaction for ${now - at} s (max ${hbMax} s)`,
       });
   const oMax = opts.maxOracleAgeSec ?? 300;
-  for (const [a, age] of Object.entries(opts.oracleAgeSec ?? {}))
+  for (const [a, age] of Object.entries(fresh ? (opts.oracleAgeSec ?? {}) : {}))
     if (age > oMax)
       out.push({
         key: `oracle ${a}`,
@@ -302,13 +312,15 @@ export function stillWatched(
   }
 }
 
+/** `unjudged`: open incidents this check could not evaluate (no fresh read); they stay open, never "recovered". */
 export function transitions(
   open: Map<string, Condition>,
   current: Condition[],
+  unjudged: (c: Condition) => boolean = () => false,
 ): { alerts: Condition[]; recovered: Condition[] } {
   const now = new Map(current.map((c) => [c.key, c]));
   const alerts = current.filter((c) => !open.has(c.key));
-  const recovered = [...open.values()].filter((c) => !now.has(c.key));
+  const recovered = [...open.values()].filter((c) => !now.has(c.key) && !unjudged(c));
   for (const c of alerts) open.set(c.key, c);
   for (const c of recovered) open.delete(c.key);
   return { alerts, recovered };
